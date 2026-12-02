@@ -1002,7 +1002,7 @@ namespace zero::async::promise {
                         return;
                     }
 
-                    ctx->values[i] = *std::move(result);
+                    ctx->values[i].emplace(*std::move(result));
 
                     if (--ctx->count > 0)
                         return;
@@ -1090,7 +1090,7 @@ namespace zero::async::promise {
                         ctx->promise.resolve(unwrap(std::move(ctx->values)));
                     }
                     else {
-                        std::get<Is>(ctx->values) = *std::move(result);
+                        std::get<Is>(ctx->values).emplace(*std::move(result));
 
                         if (--ctx->count > 0)
                             return;
@@ -1132,7 +1132,7 @@ namespace zero::async::promise {
         for (std::size_t i{0}; first != last; ++first, ++i) {
             (*first).setCallback([=](std::expected<T, E> &&result) {
                 if (!result) {
-                    ctx->results[i] = std::unexpected{std::move(result).error()};
+                    ctx->results[i].emplace(std::unexpected{std::move(result).error()});
 
                     if (--ctx->count > 0)
                         return;
@@ -1150,7 +1150,7 @@ namespace zero::async::promise {
                     ctx->promise.resolve(unwrap(std::move(ctx->results)));
                 }
                 else {
-                    ctx->results[i] = *std::move(result);
+                    ctx->results[i].emplace(*std::move(result));
 
                     if (--ctx->count > 0)
                         return;
@@ -1190,7 +1190,7 @@ namespace zero::async::promise {
         ([&] {
             futures.setCallback([=](std::expected<Ts, Es> &&result) {
                 if (!result) {
-                    std::get<Is>(ctx->results) = std::unexpected{std::move(result).error()};
+                    std::get<Is>(ctx->results).emplace(std::unexpected{std::move(result).error()});
 
                     if (--ctx->count > 0)
                         return;
@@ -1208,7 +1208,7 @@ namespace zero::async::promise {
                     ctx->promise.resolve(unwrap(std::move(ctx->results)));
                 }
                 else {
-                    std::get<Is>(ctx->results) = *std::move(result);
+                    std::get<Is>(ctx->results).emplace(*std::move(result));
 
                     if (--ctx->count > 0)
                         return;
@@ -1250,7 +1250,7 @@ namespace zero::async::promise {
         for (std::size_t i{0}; first != last; ++first, ++i) {
             (*first).setCallback([=](std::expected<T, E> &&result) {
                 if (!result) {
-                    ctx->errors[i] = std::move(result).error();
+                    ctx->errors[i].emplace(std::move(result).error());
 
                     if (--ctx->count > 0)
                         return;
@@ -1303,7 +1303,7 @@ namespace zero::async::promise {
         ([&] {
             futures.setCallback([=](std::expected<Ts, E> &&result) {
                 if (!result) {
-                    std::get<Is>(ctx->errors) = std::move(result).error();
+                    std::get<Is>(ctx->errors).emplace(std::move(result).error());
 
                     if (--ctx->count > 0)
                         return;
