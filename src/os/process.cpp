@@ -306,9 +306,12 @@ zero::os::process::PseudoConsole::PseudoConsole(PseudoConsole &&rhs) noexcept
 }
 
 zero::os::process::PseudoConsole &zero::os::process::PseudoConsole::operator=(PseudoConsole &&rhs) noexcept {
-    mPC = std::exchange(rhs.mPC, nullptr);
-    mMaster = std::move(rhs.mMaster);
-    mSlave = std::move(rhs.mSlave);
+    PseudoConsole tmp{std::move(rhs)};
+
+    std::swap(mPC, tmp.mPC);
+    std::swap(mMaster, tmp.mMaster);
+    std::swap(mSlave, tmp.mSlave);
+
     return *this;
 }
 

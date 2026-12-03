@@ -24,7 +24,8 @@ zero::os::Resource::Resource(Resource &&rhs) noexcept : mNative{std::exchange(rh
 }
 
 zero::os::Resource &zero::os::Resource::operator=(Resource &&rhs) noexcept {
-    mNative = std::exchange(rhs.mNative, INVALID_RESOURCE);
+    Resource tmp{std::move(rhs)};
+    std::swap(mNative, tmp.mNative);
     return *this;
 }
 
