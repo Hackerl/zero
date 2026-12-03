@@ -7,6 +7,7 @@
 #include <sys/sysctl.h>
 #include <libproc.h>
 #include <unistd.h>
+#include <cassert>
 #include <csignal>
 #include <pwd.h>
 
@@ -326,6 +327,9 @@ zero::os::macos::process::Process zero::os::macos::process::self() {
 }
 
 std::expected<zero::os::macos::process::Process, std::error_code> zero::os::macos::process::open(const pid_t pid) {
+    // kill(0, sig) and kill(-1, sig) target a whole process group or every reachable process.
+    assert(pid > 0);
+
     // When `SIP` is enabled, calling `kill(0, pid)` on certain system processes will result in an `Operation not permitted` error.
     Z_EXPECT(unix::expected([&] {
         return kill(pid, 0);
