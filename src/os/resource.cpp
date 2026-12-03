@@ -32,6 +32,12 @@ zero::os::Resource::~Resource() {
     if (!valid())
         return;
 
+    // close() throws on failure, and an exception escaping the destructor terminates the process.
+    // This is intentional: close() only fails in rare cases (EBADF means the caller wrapped an
+    // invalid descriptor; EIO/ENOSPC/EDQUOT only show up on NFS-like filesystems), and crashing
+    // surfaces the problem instead of hiding it. Callers that need to handle a failure should
+    // call close() explicitly and catch the exception. The handle is already invalidated by then,
+    // so the destructor will not close it a second time.
     close();
 }
 
