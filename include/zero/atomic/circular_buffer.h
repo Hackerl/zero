@@ -9,6 +9,10 @@
 #include <cassert>
 
 namespace zero::atomic {
+    // T must not throw when it is assigned to or moved from a slot (between reserve() and commit(),
+    // and between acquire() and release()). If it does, the slot stays in the Putting or Taking state
+    // and the next thread that reaches it spins forever. Throwing here essentially means running out
+    // of memory, which is not recoverable anyway.
     template<typename T>
     class CircularBuffer {
         enum class State {
