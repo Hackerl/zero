@@ -885,7 +885,9 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
                     });
                     assert(n);
                     assert(*n == sizeof(error));
-                    std::abort();
+                    // The parent reads errno from the error pipe and ignores the exit status.
+                    // Exit without running atexit handlers or producing a core dump.
+                    std::_Exit(EXIT_FAILURE);
                 }
 
                 if constexpr (!std::is_void_v<T>)
@@ -961,7 +963,7 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
 
             if (const auto &directory = mCurrentDirectory)
                 guard(unix::expected([&] {
-                    return chdir(directory->string().c_str());
+                    return chdir(directory->c_str());
                 }));
 
             sigset_t set{};
