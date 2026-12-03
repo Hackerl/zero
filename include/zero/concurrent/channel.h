@@ -94,12 +94,16 @@ namespace zero::concurrent {
         Sender(Sender &&rhs) = default;
 
         Sender &operator=(const Sender &rhs) {
-            mCore = rhs.mCore;
-            ++mCore->sender.refCount;
+            Sender tmp{rhs};
+            std::swap(mCore, tmp.mCore);
             return *this;
         }
 
-        Sender &operator=(Sender &&rhs) noexcept = default;
+        Sender &operator=(Sender &&rhs) noexcept {
+            Sender tmp{std::move(rhs)};
+            std::swap(mCore, tmp.mCore);
+            return *this;
+        }
 
         ~Sender() {
             if (!mCore)
@@ -271,12 +275,16 @@ namespace zero::concurrent {
         Receiver(Receiver &&rhs) = default;
 
         Receiver &operator=(const Receiver &rhs) {
-            mCore = rhs.mCore;
-            ++mCore->receiver.refCount;
+            Receiver tmp{rhs};
+            std::swap(mCore, tmp.mCore);
             return *this;
         }
 
-        Receiver &operator=(Receiver &&rhs) noexcept = default;
+        Receiver &operator=(Receiver &&rhs) noexcept {
+            Receiver tmp{std::move(rhs)};
+            std::swap(mCore, tmp.mCore);
+            return *this;
+        }
 
         ~Receiver() {
             if (!mCore)
