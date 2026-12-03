@@ -55,16 +55,12 @@
 
 namespace zero::error {
     template<typename T>
-    auto categoryImmortalize() {
-        alignas(T) std::array<std::byte, sizeof(T)> storage{};
-        new(storage.data()) T();
-        return storage;
-    }
-
-    template<typename T>
     const T &categoryInstance() {
-        static const auto storage = categoryImmortalize<T>();
-        return *reinterpret_cast<const T *>(storage.data());
+        // Construct the object in place in suitably aligned static storage, and keep the pointer returned
+        // by placement new. The destructor never runs.
+        alignas(T) static std::array<std::byte, sizeof(T)> storage;
+        static const T *const instance = new(storage.data()) T();
+        return *instance;
     }
 }
 

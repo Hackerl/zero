@@ -10,7 +10,7 @@ Namespace: `zero::error`
 
 This module provides:
 1. A **macro system** for defining `std::error_code` enums and their associated `std::error_category` subclasses without boilerplate.
-2. **Singleton utilities** (`categoryImmortalize`/`categoryInstance`) that use placement new to avoid static destructor ordering issues and Windows UCRT `atexit` deadlocks.
+2. **Singleton utility** (`categoryInstance`) that uses placement new to avoid static destructor ordering issues and Windows UCRT `atexit` deadlocks.
 3. **Exception bridges**: `guard()`, `capture()`, `StacktraceError<T>`.
 
 ---
@@ -120,7 +120,7 @@ When `<stacktrace>` is available (`__cpp_lib_stacktrace >= 202011L`), the stackt
 
 ## Singleton Safety
 
-`categoryImmortalize<T>()` constructs `T` with placement new into a static `std::array<std::byte, sizeof(T)>`, preventing the destructor from ever running. This sidesteps:
+`categoryInstance<T>()` constructs `T` with placement new into aligned static storage (`alignas(T) static std::array<std::byte, sizeof(T)>`), preventing the destructor from ever running. This sidesteps:
 - Static destruction order fiasco when `std::error_code` values outlive their category.
 - Windows UCRT `atexit` deadlock when a destructor accesses `std::error_category` from a non-main thread.
 

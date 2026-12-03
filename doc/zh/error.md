@@ -10,7 +10,7 @@
 
 本模块提供：
 1. 用于定义 `std::error_code` 枚举及其关联 `std::error_category` 子类的**宏系统**，无需手写样板代码。
-2. 使用 placement new 的**单例工具**（`categoryImmortalize`/`categoryInstance`），避免静态析构顺序问题和 Windows UCRT `atexit` 死锁。
+2. 使用 placement new 的**单例工具**（`categoryInstance`），避免静态析构顺序问题和 Windows UCRT `atexit` 死锁。
 3. **异常桥接**：`guard()`、`capture()`、`StacktraceError<T>`。
 
 ---
@@ -120,7 +120,7 @@ throw zero::error::StacktraceError<std::runtime_error>{"出现问题"};
 
 ## 单例安全性
 
-`categoryImmortalize<T>()` 使用 placement new 将 `T` 构造到静态 `std::array<std::byte, sizeof(T)>` 中，使其析构函数永远不会运行。这可以避免：
+`categoryInstance<T>()` 使用 placement new 将 `T` 构造到对齐的静态存储（`alignas(T) static std::array<std::byte, sizeof(T)>`）中，使其析构函数永远不会运行。这可以避免：
 - 当 `std::error_code` 值的生命周期超过其分类对象时出现的静态析构顺序问题。
 - 在非主线程的析构函数中访问 `std::error_category` 导致的 Windows UCRT `atexit` 死锁。
 
