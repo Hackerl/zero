@@ -60,11 +60,29 @@ zero::encoding::base64::decode(const std::string_view encoded) {
 
     for (std::size_t i{0}; i < size; i += 4) {
         std::array<std::byte, 4> b4{};
+        std::size_t padding{0};
 
-        b4[0] = encoded[i] <= 'z' ? static_cast<std::byte>(mapping[encoded[i]]) : std::byte{0xff};
-        b4[1] = encoded[i + 1] <= 'z' ? static_cast<std::byte>(mapping[encoded[i + 1]]) : std::byte{0xff};
-        b4[2] = encoded[i + 2] <= 'z' ? static_cast<std::byte>(mapping[encoded[i + 2]]) : std::byte{0xff};
-        b4[3] = encoded[i + 3] <= 'z' ? static_cast<std::byte>(mapping[encoded[i + 3]]) : std::byte{0xff};
+        for (std::size_t j{0}; j < 4; ++j) {
+            // `char` may be signed, a negative value must not be used as an index.
+            const auto c = static_cast<unsigned char>(encoded[i + j]);
+
+            if (c == '=') {
+                // Padding may only occupy the last one or two characters of the final block.
+                if (i + 4 != size || j < 2)
+                    return std::unexpected{DecodeError::InvalidPadding};
+
+                ++padding;
+                continue;
+            }
+
+            if (padding > 0)
+                return std::unexpected{DecodeError::InvalidPadding};
+
+            if (c >= mapping.size() || mapping[c] == 255)
+                return std::unexpected{DecodeError::InvalidCharacter};
+
+            b4[j] = static_cast<std::byte>(mapping[c]);
+        }
 
         std::array<std::byte, 3> b3{};
 
@@ -72,13 +90,12 @@ zero::encoding::base64::decode(const std::string_view encoded) {
         b3[1] = (b4[1] & std::byte{0x0f}) << 4 | (b4[2] & std::byte{0x3c}) >> 2;
         b3[2] = (b4[2] & std::byte{0x03}) << 6 | b4[3] & std::byte{0x3f};
 
-        if (b4[1] != std::byte{0xff})
-            buffer.push_back(b3[0]);
+        buffer.push_back(b3[0]);
 
-        if (b4[2] != std::byte{0xff})
+        if (padding < 2)
             buffer.push_back(b3[1]);
 
-        if (b4[3] != std::byte{0xff})
+        if (padding < 1)
             buffer.push_back(b3[2]);
     }
 
