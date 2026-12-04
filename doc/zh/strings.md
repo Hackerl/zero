@@ -33,6 +33,7 @@ auto parts = zero::strings::split("a:b:c", ":", 2); // ["a","b:c"]
 // 解析数字
 auto n = zero::strings::toNumber<int>("42");        // expected<int, error_code>
 auto h = zero::strings::toNumber<int>("ff", 16);    // expected<int, error_code>
+auto p = zero::strings::toNumberPrefix<int>("123 kB"); // 123，忽略尾部字符
 
 // 宽字符/窄字符编码转换（基于 iconv；Windows 上大部分转换均可用）
 auto wide = zero::strings::decode(narrow_str, "UTF-8");   // expected<wstring, error_code>
@@ -94,5 +95,5 @@ auto all = zero::env::list();                          // map<string, string>
 
 - `trim`、`tolower`、`toupper` 接受 `string_view`，返回新的 `std::string`，不修改原字符串。
 - 带分隔符的 `split` 会忽略连续分隔符之间的空字段，除非指定了 `limit`。
-- `toNumber` 内部使用 `std::from_chars`，与语言环境无关。
+- `toNumber` 内部使用 `std::from_chars`，与语言环境无关，要求整个字符串都是数字（`"12abc"` 会失败）。`toNumberPrefix` 解析最长的合法数字前缀，忽略其余部分。
 - `encode`/`decode` 依赖 iconv；在非 Windows 平台上，iconv 通过系统库提供。

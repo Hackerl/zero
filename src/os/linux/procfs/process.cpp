@@ -169,10 +169,10 @@ zero::os::linux::procfs::process::Process::stat() const {
             if (it == tokens.end())
                 return;
 
-            var = error::guard(strings::toNumber<typename T::value_type>(*it++));
+            var = error::guard(strings::toNumberPrefix<typename T::value_type>(*it++));
         }
         else {
-            var = error::guard(strings::toNumber<T>(*it++));
+            var = error::guard(strings::toNumberPrefix<T>(*it++));
         }
     };
 
@@ -242,13 +242,13 @@ zero::os::linux::procfs::process::Process::statM() const {
         };
 
     return StatM{
-        .totalSize = error::guard(strings::toNumber<std::uint64_t>(tokens[0])),
-        .residentSetSize = error::guard(strings::toNumber<std::uint64_t>(tokens[1])),
-        .sharedPages = error::guard(strings::toNumber<std::uint64_t>(tokens[2])),
-        .textSegmentSize = error::guard(strings::toNumber<std::uint64_t>(tokens[3])),
-        .librarySize = error::guard(strings::toNumber<std::uint64_t>(tokens[4])),
-        .dataAndStackSize = error::guard(strings::toNumber<std::uint64_t>(tokens[5])),
-        .dirtyPages = error::guard(strings::toNumber<std::uint64_t>(tokens[6]))
+        .totalSize = error::guard(strings::toNumberPrefix<std::uint64_t>(tokens[0])),
+        .residentSetSize = error::guard(strings::toNumberPrefix<std::uint64_t>(tokens[1])),
+        .sharedPages = error::guard(strings::toNumberPrefix<std::uint64_t>(tokens[2])),
+        .textSegmentSize = error::guard(strings::toNumberPrefix<std::uint64_t>(tokens[3])),
+        .librarySize = error::guard(strings::toNumberPrefix<std::uint64_t>(tokens[4])),
+        .dataAndStackSize = error::guard(strings::toNumberPrefix<std::uint64_t>(tokens[5])),
+        .dirtyPages = error::guard(strings::toNumberPrefix<std::uint64_t>(tokens[6]))
     };
 }
 
@@ -257,7 +257,7 @@ namespace {
     std::vector<T> parseNumbers(const std::string_view str) {
         return zero::strings::split(str)
             | std::views::transform([](const auto &token) {
-                return zero::error::guard(zero::strings::toNumber<T>(token));
+                return zero::error::guard(zero::strings::toNumberPrefix<T>(token));
             })
             | std::ranges::to<std::vector>();
     }
@@ -265,7 +265,7 @@ namespace {
     std::vector<std::uint32_t> parseAllowed(const std::string_view str) {
         return zero::strings::split(str, ",")
             | std::views::transform([](const auto &token) {
-                return zero::error::guard(zero::strings::toNumber<std::uint32_t>(token, 16));
+                return zero::error::guard(zero::strings::toNumberPrefix<std::uint32_t>(token, 16));
             })
             | std::ranges::to<std::vector>();
     }
@@ -276,7 +276,7 @@ namespace {
 
         for (const auto &token: zero::strings::split(str, ",")) {
             if (!token.contains('-')) {
-                const auto n = zero::error::guard(zero::strings::toNumber<std::uint32_t>(token));
+                const auto n = zero::error::guard(zero::strings::toNumberPrefix<std::uint32_t>(token));
                 result.emplace_back(n, n);
                 continue;
             }
@@ -289,8 +289,8 @@ namespace {
                 };
 
             result.emplace_back(
-                zero::error::guard(zero::strings::toNumber<std::uint32_t>(tokens[0])),
-                zero::error::guard(zero::strings::toNumber<std::uint32_t>(tokens[1]))
+                zero::error::guard(zero::strings::toNumberPrefix<std::uint32_t>(tokens[0])),
+                zero::error::guard(zero::strings::toNumberPrefix<std::uint32_t>(tokens[1]))
             );
         }
 
@@ -338,9 +338,9 @@ zero::os::linux::procfs::process::Process::status() const {
             var,
             take(key).transform([=](const auto &value) {
                 if constexpr (meta::IsSpecialization<T, std::optional>)
-                    return error::guard(strings::toNumber<typename T::value_type>(value, base));
+                    return error::guard(strings::toNumberPrefix<typename T::value_type>(value, base));
                 else
-                    return error::guard(strings::toNumber<T>(value, base));
+                    return error::guard(strings::toNumberPrefix<T>(value, base));
             })
         );
     };
@@ -405,8 +405,8 @@ zero::os::linux::procfs::process::Process::status() const {
                 throw error::StacktraceError<std::runtime_error>{"Malformed SigQ field: expected 'current/max' format"};
 
             return std::array{
-                error::guard(strings::toNumber<std::uint64_t>(tokens[0])),
-                error::guard(strings::toNumber<std::uint64_t>(tokens[1]))
+                error::guard(strings::toNumberPrefix<std::uint64_t>(tokens[0])),
+                error::guard(strings::toNumberPrefix<std::uint64_t>(tokens[1]))
             };
         })
     );
@@ -514,10 +514,10 @@ zero::os::linux::procfs::process::Process::maps() const {
 
         MemoryMapping memoryMapping;
 
-        memoryMapping.start = error::guard(strings::toNumber<std::uint64_t>(tokens[0], 16));
-        memoryMapping.end = error::guard(strings::toNumber<std::uint64_t>(tokens[1], 16));
-        memoryMapping.offset = error::guard(strings::toNumber<std::uint64_t>(fields[2], 16));
-        memoryMapping.inode = error::guard(strings::toNumber<std::uint64_t>(fields[4]));
+        memoryMapping.start = error::guard(strings::toNumberPrefix<std::uint64_t>(tokens[0], 16));
+        memoryMapping.end = error::guard(strings::toNumberPrefix<std::uint64_t>(tokens[1], 16));
+        memoryMapping.offset = error::guard(strings::toNumberPrefix<std::uint64_t>(fields[2], 16));
+        memoryMapping.inode = error::guard(strings::toNumberPrefix<std::uint64_t>(fields[4]));
         memoryMapping.device = fields[3];
 
         if (fields.size() > MappingBasicFields)
@@ -577,7 +577,7 @@ zero::os::linux::procfs::process::Process::io() const {
                 fmt::format("Missing required field '{}' in /proc/{}/io", key, mPID)
             };
 
-        var = error::guard(strings::toNumber<T>(it->second));
+        var = error::guard(strings::toNumberPrefix<T>(it->second));
     };
 
     IOStat stat;

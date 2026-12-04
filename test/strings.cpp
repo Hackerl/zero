@@ -104,8 +104,12 @@ TEST_CASE("convert string to integer", "[strings]") {
     REQUIRE_FALSE(zero::strings::toNumber<int>("QQQ3"));
     REQUIRE_FALSE(zero::strings::toNumber<int>("ABC3", 2));
     REQUIRE(zero::strings::toNumber<int>("ABC", 16) == 0xabc);
-    REQUIRE(zero::strings::toNumber<int>("ABC3QQQ", 16) == 0xabc3);
+    REQUIRE_FALSE(zero::strings::toNumber<int>("ABC3QQQ", 16));
     REQUIRE_FALSE(zero::strings::toNumber<int>("QQQ0ABC", 16));
+    REQUIRE_FALSE(zero::strings::toNumber<int>("12abc"));
+    REQUIRE(zero::strings::toNumberPrefix<int>("ABC3QQQ", 16) == 0xabc3);
+    REQUIRE(zero::strings::toNumberPrefix<int>("123 kB") == 123);
+    REQUIRE_FALSE(zero::strings::toNumberPrefix<int>("QQQ0ABC", 16));
 
     BENCHMARK("zero::strings::toNumber") {
         return zero::strings::toNumber<int>("aBcDeF19", 16);

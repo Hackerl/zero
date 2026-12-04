@@ -20,10 +20,10 @@ namespace {
                 if (it == tokens.end())
                     return;
 
-                var = zero::error::guard(zero::strings::toNumber<typename T::value_type>(*it++));
+                var = zero::error::guard(zero::strings::toNumberPrefix<typename T::value_type>(*it++));
             }
             else {
-                var = zero::error::guard(zero::strings::toNumber<T>(*it++));
+                var = zero::error::guard(zero::strings::toNumberPrefix<T>(*it++));
             }
         };
 
@@ -54,15 +54,15 @@ zero::os::linux::procfs::Stat zero::os::linux::procfs::stat() {
         else if (line.starts_with("cpu"))
             stat.cpuTimes.push_back(parseCPUTime(line));
         else if (line.starts_with("ctxt "))
-            stat.contextSwitches = error::guard(strings::toNumber<std::uint64_t>(line.substr(5)));
+            stat.contextSwitches = error::guard(strings::toNumberPrefix<std::uint64_t>(line.substr(5)));
         else if (line.starts_with("btime "))
-            stat.bootTime = error::guard(strings::toNumber<std::uint64_t>(line.substr(6)));
+            stat.bootTime = error::guard(strings::toNumberPrefix<std::uint64_t>(line.substr(6)));
         else if (line.starts_with("processes "))
-            stat.processesCreated = error::guard(strings::toNumber<std::uint64_t>(line.substr(10)));
+            stat.processesCreated = error::guard(strings::toNumberPrefix<std::uint64_t>(line.substr(10)));
         else if (line.starts_with("procs_running "))
-            stat.processesRunning = error::guard(strings::toNumber<std::uint32_t>(line.substr(14)));
+            stat.processesRunning = error::guard(strings::toNumberPrefix<std::uint32_t>(line.substr(14)));
         else if (line.starts_with("procs_blocked "))
-            stat.processesBlocked = error::guard(strings::toNumber<std::uint32_t>(line.substr(14)));
+            stat.processesBlocked = error::guard(strings::toNumberPrefix<std::uint32_t>(line.substr(14)));
     }
 
     return stat;
@@ -88,7 +88,7 @@ zero::os::linux::procfs::MemoryStat zero::os::linux::procfs::memory() {
             if (it == map.end())
                 return;
 
-            var = error::guard(strings::toNumber<typename T::value_type>(it->second));
+            var = error::guard(strings::toNumberPrefix<typename T::value_type>(it->second));
         }
         else {
             if (it == map.end())
@@ -96,7 +96,7 @@ zero::os::linux::procfs::MemoryStat zero::os::linux::procfs::memory() {
                     fmt::format("Missing required field '{}' in /proc/meminfo", key)
                 };
 
-            var = error::guard(strings::toNumber<T>(it->second));
+            var = error::guard(strings::toNumberPrefix<T>(it->second));
         }
     };
 

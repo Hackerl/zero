@@ -33,6 +33,7 @@ auto parts = zero::strings::split("a:b:c", ":", 2); // ["a","b:c"]
 // Parse numbers
 auto n = zero::strings::toNumber<int>("42");        // expected<int, error_code>
 auto h = zero::strings::toNumber<int>("ff", 16);    // expected<int, error_code>
+auto p = zero::strings::toNumberPrefix<int>("123 kB"); // 123, trailing characters are ignored
 
 // Wide/narrow encoding (iconv-backed; Windows only for most conversions)
 auto wide = zero::strings::decode(narrow_str, "UTF-8");   // expected<wstring, error_code>
@@ -94,5 +95,5 @@ auto all = zero::env::list();                           // map<string, string>
 
 - `trim`, `tolower`, `toupper` take a `string_view` and return a new `std::string`; they do not modify the input.
 - `split` with a delimiter ignores empty tokens between consecutive delimiters unless `limit` is specified.
-- `toNumber` uses `std::from_chars` internally and is locale-independent.
+- `toNumber` uses `std::from_chars` internally and is locale-independent. It requires the whole string to be a number (`"12abc"` fails). `toNumberPrefix` parses the longest valid numeric prefix and ignores the rest.
 - `encode`/`decode` require iconv; on non-Windows platforms iconv is available via system libraries.
