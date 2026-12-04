@@ -324,13 +324,16 @@ std::expected<zero::os::windows::process::IOStat, std::error_code> zero::os::win
 }
 
 std::expected<DWORD, std::error_code> zero::os::windows::process::Process::exitCode() const {
+    using namespace std::chrono_literals;
+
     DWORD code{};
 
     Z_EXPECT(expected([&] {
         return GetExitCodeProcess(*mResource, &code);
     }));
 
-    if (code == STILL_ACTIVE)
+    // STILL_ACTIVE (259) is also a valid exit code, the process object is signaled once it has really exited.
+    if (code == STILL_ACTIVE && !wait(0ms))
         return std::unexpected{Error::ProcessStillActive};
 
     return code;
