@@ -59,8 +59,8 @@ constexpr auto StderrW = 5;
 constexpr auto FDScanLimit = 65535;
 #endif
 
-#ifdef _WIN32
 namespace {
+#ifdef _WIN32
     const auto createPseudoConsole = reinterpret_cast<decltype(&CreatePseudoConsole)>(
         GetProcAddress(GetModuleHandleA("kernel32"), "CreatePseudoConsole")
     );
@@ -110,8 +110,20 @@ namespace {
 
         return result;
     }
-}
+#else
+    // If the parent has closed fd 0 to 2, a new descriptor can land there and be overwritten by the child's dup2 calls.
+    zero::os::IOResource moveAboveStdio(zero::os::IOResource resource) {
+        if (resource.fd() > STDERR_FILENO)
+            return resource;
+
+        return zero::os::IOResource{
+            zero::error::guard(zero::os::unix::expected([&] {
+                return fcntl(resource.fd(), F_DUPFD, STDERR_FILENO + 1);
+            }))
+        };
+    }
 #endif
+}
 
 zero::os::process::Process::Process(ProcessImpl impl) : mImpl{std::move(impl)} {
 }
@@ -425,8 +437,6 @@ void zero::os::process::PseudoConsole::resize(const short rows, const short colu
 
 std::expected<zero::os::process::ChildProcess, std::error_code>
 zero::os::process::PseudoConsole::spawn(Command command) {
-    assert(mSlave.fd() > STDERR_FILENO);
-
     auto child = command
                  .setSID()
                  .preExec([]() -> std::expected<void, std::error_code> {
@@ -552,6 +562,19 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
             }
         )
     );
+
+#ifndef _WIN32
+    // The child's fd 0 to 2 are configured by Stdio, inherited resources are only meaningful above them.
+    assert(
+        std::ranges::all_of(
+            mInheritedResources,
+            [](const auto &resource) {
+                return *resource > STDERR_FILENO;
+            }
+        )
+    );
+#endif
+
 #ifdef _WIN32
     std::array<std::optional<IOResource>, 6> resources;
 
@@ -803,14 +826,12 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
         );
     }
 
-    assert(
-        std::ranges::all_of(
-            resources,
-            [](const auto &resource) {
-                return !resource || resource->fd() > STDERR_FILENO;
-            }
-        )
-    );
+    for (auto &resource: resources) {
+        if (!resource)
+            continue;
+
+        *resource = moveAboveStdio(std::move(*resource));
+    }
 
     const auto &program = mPath.native();
 
@@ -872,6 +893,9 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
 
     if (mSetSID || mGroups || mPreExec || mUID || mGID) {
         auto [reader, writer] = pipe();
+
+        reader = moveAboveStdio(std::move(reader));
+        writer = moveAboveStdio(std::move(writer));
         writer.setInheritable(false);
 
         pid = error::guard(unix::expected(fork));
