@@ -243,7 +243,8 @@ zero::filesystem::copyFile(
 ) {
     std::error_code ec;
 
-    if (const auto result = copy_file(from, to, options, ec); !result)
+    // false without an error means the file was skipped as requested by skip_existing or update_existing.
+    if (const auto result = copy_file(from, to, options, ec); !result && ec)
         return std::unexpected{ec};
 
     return {};
@@ -281,8 +282,16 @@ std::expected<void, std::error_code>
 zero::filesystem::createDirectory(const std::filesystem::path &path, const std::filesystem::path &existing) {
     std::error_code ec;
 
-    if (const auto result = create_directory(path, existing, ec); !result)
-        return std::unexpected{ec};
+    if (const auto result = create_directory(path, existing, ec); !result) {
+        if (ec)
+            return std::unexpected{ec};
+
+#ifdef _WIN32
+        return std::unexpected{std::error_code{ERROR_FILE_EXISTS, std::system_category()}};
+#else
+        return std::unexpected{std::error_code{EEXIST, std::system_category()}};
+#endif
+    }
 
     return {};
 }
