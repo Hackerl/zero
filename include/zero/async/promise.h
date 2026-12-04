@@ -182,6 +182,9 @@ namespace zero::async::promise {
             mCore->trigger();
         }
 
+        // The exception is copied using its static type. If the argument is a reference to a base class
+        // (e.g. `catch (const std::exception &e)`), the dynamic type and message are lost.
+        // In a catch block, use `reject(std::current_exception())` instead.
         void reject(const std::derived_from<std::exception> auto &exception)
             requires std::same_as<E, std::exception_ptr> {
             reject(std::make_exception_ptr(exception));
