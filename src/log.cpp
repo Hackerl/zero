@@ -134,6 +134,7 @@ void zero::log::Logger::consume() {
                         catch (const std::exception &e) {
                             fmt::print(stderr, "Failed to flush log: {}\n", e);
                             it = mConfigs.erase(it);
+                            refreshMaxLogLevel();
                             continue;
                         }
 
@@ -171,6 +172,7 @@ void zero::log::Logger::consume() {
                 catch (const std::exception &e) {
                     fmt::print(stderr, "Failed to write log: {}\n", e);
                     it = mConfigs.erase(it);
+                    refreshMaxLogLevel();
                     continue;
                 }
             }
@@ -182,6 +184,7 @@ void zero::log::Logger::consume() {
                 catch (const std::exception &e) {
                     fmt::print(stderr, "Failed to flush log: {}\n", e);
                     it = mConfigs.erase(it);
+                    refreshMaxLogLevel();
                     continue;
                 }
 
