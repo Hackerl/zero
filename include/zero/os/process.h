@@ -424,7 +424,7 @@ struct fmt::formatter<zero::os::process::ExitStatus, Char> {
         if (status.continued())
             return std::ranges::copy("continued(WIFCONTINUED)"sv, ctx.out()).out;
 
-        return fmt::format_to(ctx.out(), "unrecognised wait status()", status.raw());
+        return fmt::format_to(ctx.out(), "unrecognised wait status({})", status.raw());
 #endif
     }
 };
