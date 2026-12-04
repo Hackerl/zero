@@ -49,7 +49,7 @@ void zero::log::FileSink::rotate() {
     mStream.close();
     mStream.clear();
 
-    const auto prefix = fmt::format("{}.{}", mName, mPID);
+    const auto prefix = fmt::format("{}.{}.", mName, mPID);
 
     std::list<std::filesystem::path> logs;
     auto iterator = error::guard(filesystem::readDirectory(mDirectory));
