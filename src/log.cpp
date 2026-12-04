@@ -260,20 +260,13 @@ void zero::log::Logger::add(
             };
 
             if (const auto value = getOption("ZERO_LOG_LEVEL")) {
-                if (const auto lv = static_cast<Level>(*value); lv < Level::Error || lv > Level::Debug)
-                    return;
-
-                mMinLogLevel = static_cast<Level>(*value);
-            }
-
-            if (const auto value = getOption("ZERO_LOG_TIMEOUT")) {
-                if (*value <= 0) {
-                    mSendTimeout.reset();
-                    return;
+                if (const auto lv = static_cast<Level>(*value); lv >= Level::Error && lv <= Level::Debug) {
+                    mMinLogLevel = lv;
                 }
-
-                mSendTimeout = std::chrono::milliseconds{*value};
             }
+
+            if (const auto value = getOption("ZERO_LOG_TIMEOUT"); value && *value > 0)
+                mSendTimeout = std::chrono::milliseconds{*value};
 
             mThread = std::thread{&Logger::consume, this};
         }
