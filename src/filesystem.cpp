@@ -118,6 +118,12 @@ zero::filesystem::write(const std::filesystem::path &path, const std::span<const
     if (!stream.write(reinterpret_cast<const char *>(content.data()), static_cast<std::streamsize>(content.size())))
         return std::unexpected{std::error_code{errno, std::generic_category()}};
 
+    // Errors from flushing the buffer are swallowed by the destructor, so close the stream explicitly.
+    stream.close();
+
+    if (stream.fail())
+        return std::unexpected{std::error_code{errno, std::generic_category()}};
+
     return {};
 }
 
