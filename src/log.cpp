@@ -343,6 +343,9 @@ void zero::log::Logger::log(
     std::string content,
     const std::optional<std::string_view> &tag
 ) {
+    // Count the record before sending it, otherwise the consumer may finish it first and underflow mPending.
+    ++mPending;
+
     if (const auto result = mChannel.first.send(
         {
             .level = level,
@@ -354,11 +357,11 @@ void zero::log::Logger::log(
         },
         mSendTimeout
     ); !result) {
-        fmt::print(stderr, "Failed to send log: {}\n", std::error_code{result.error()});
-        return;
-    }
+        if (--mPending == 0)
+            mPending.notify_all();
 
-    ++mPending;
+        fmt::print(stderr, "Failed to send log: {}\n", std::error_code{result.error()});
+    }
 }
 
 void zero::log::Logger::sync() const {
