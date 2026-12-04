@@ -110,6 +110,24 @@ TEST_CASE("buffer reader", "[io::buffer]") {
             zero::io::BufReader reader{zero::io::StringReader{inputString}, capacity};
             REQUIRE_ERROR(reader.readUntil(static_cast<std::byte>(c)), zero::io::Error::UnexpectedEOF);
         }
+
+        SECTION("max length") {
+            const auto pos = GENERATE_REF(take(1, random(1uz, inputString.size() - 1)));
+            inputString.insert(inputString.begin() + static_cast<std::ptrdiff_t>(pos), c);
+
+            SECTION("exceeded") {
+                zero::io::BufReader reader{zero::io::StringReader{inputString}, capacity, pos - 1};
+                REQUIRE_ERROR(reader.readUntil(static_cast<std::byte>(c)), zero::io::BufReaderError::LengthExceeded);
+            }
+
+            SECTION("exactly the limit") {
+                zero::io::BufReader reader{zero::io::StringReader{inputString}, capacity, pos};
+
+                const auto data = reader.readUntil(static_cast<std::byte>(c));
+                REQUIRE(data);
+                REQUIRE_THAT(*data, Catch::Matchers::RangeEquals(std::as_bytes(std::span{inputString.data(), pos})));
+            }
+        }
     }
 }
 

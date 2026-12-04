@@ -10,17 +10,22 @@ namespace zero::io {
         BufReaderError,
         "zero::io::BufReader",
         InvalidArgument, "Invalid argument", std::errc::invalid_argument,
-        UnexpectedEOF, "Unexpected end of file", Error::UnexpectedEOF
+        UnexpectedEOF, "Unexpected end of file", Error::UnexpectedEOF,
+        LengthExceeded, "Length limit exceeded", std::errc::value_too_large
     )
 
     template<meta::Implements<IReader> T>
     class BufReader final : public IBufReader {
         static constexpr auto DefaultBufferCapacity = 8192;
+        static constexpr auto DefaultMaxLength = 64 * 1024;
 
     public:
-        explicit BufReader(T reader, const std::size_t capacity = DefaultBufferCapacity)
-            : mReader{std::move(reader)}, mCapacity{capacity}, mHead{0}, mTail{0},
-              mBuffer{std::make_unique<std::byte[]>(capacity)} {
+        explicit BufReader(
+            T reader,
+            const std::size_t capacity = DefaultBufferCapacity,
+            const std::size_t maxLength = DefaultMaxLength
+        ) : mReader{std::move(reader)}, mCapacity{capacity}, mMaxLength{maxLength}, mHead{0}, mTail{0},
+            mBuffer{std::make_unique<std::byte[]>(capacity)} {
         }
 
         [[nodiscard]] std::size_t capacity() const {
@@ -74,10 +79,19 @@ namespace zero::io {
                 const auto last = mBuffer.get() + mTail;
 
                 if (const auto it = std::find(first, last, byte); it != last) {
+                    const auto length = static_cast<std::size_t>(std::distance(first, it));
+
+                    if (length > mMaxLength - data.size())
+                        return std::unexpected{make_error_code(BufReaderError::LengthExceeded)};
+
                     data.append_range(std::ranges::subrange{first, it});
-                    mHead += std::distance(first, it) + 1;
+                    mHead += length + 1;
                     break;
                 }
+
+                if (const auto length = static_cast<std::size_t>(std::distance(first, last));
+                    length > mMaxLength - data.size())
+                    return std::unexpected{make_error_code(BufReaderError::LengthExceeded)};
 
                 data.append_range(std::ranges::subrange{first, last});
 
@@ -130,6 +144,7 @@ namespace zero::io {
     private:
         T mReader;
         std::size_t mCapacity;
+        std::size_t mMaxLength;
         std::size_t mHead;
         std::size_t mTail;
         std::unique_ptr<std::byte[]> mBuffer;
