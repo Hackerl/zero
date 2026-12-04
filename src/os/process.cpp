@@ -745,6 +745,10 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
         )
     );
 
+    // The environment block must end with two NULs. An empty block has no entry to supply the first one.
+    if (environment.empty())
+        environment.push_back(L'\0');
+
     std::vector arguments{filesystem::stringify(mPath)};
     arguments.append_range(mArguments);
 
