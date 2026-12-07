@@ -377,7 +377,7 @@ zero::os::linux::procfs::process::Process::status() const {
 
     setNumber(status.fdSize, "FDSize");
 
-    set(status.supplementaryGroupIDs, take("Groups").transform(parseNumbers<std::int32_t>));
+    set(status.supplementaryGroupIDs, take("Groups").transform(parseNumbers<std::uint32_t>));
     set(status.namespaceThreadGroupIDs, take("NStgid").transform(parseNumbers<std::int32_t>));
     set(status.namespaceProcessIDs, take("NSpid").transform(parseNumbers<std::int32_t>));
     set(status.namespaceProcessGroupIDs, take("NSpgid").transform(parseNumbers<std::int32_t>));

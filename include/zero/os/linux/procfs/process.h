@@ -106,7 +106,7 @@ namespace zero::os::linux::procfs::process {
         std::array<std::uint32_t, 4> uid{};
         std::array<std::uint32_t, 4> gid{};
         std::uint32_t fdSize{};
-        std::vector<std::int32_t> supplementaryGroupIDs;
+        std::vector<std::uint32_t> supplementaryGroupIDs;
         std::optional<std::vector<std::int32_t>> namespaceThreadGroupIDs;
         std::optional<std::vector<std::int32_t>> namespaceProcessIDs;
         std::optional<std::vector<std::int32_t>> namespaceProcessGroupIDs;
