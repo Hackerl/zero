@@ -82,12 +82,12 @@ TEST_CASE("buffer reader", "[io::buffer]") {
                 inputString.insert(inputString.begin() + static_cast<std::ptrdiff_t>(pos), '\n');
             }
 
-            zero::io::BufReader reader{zero::io::StringReader{inputString}, capacity};
+            zero::io::BufReader reader{zero::io::StringReader{inputString}, capacity, 102400uz};
             REQUIRE(reader.readLine() ==inputString.substr(0, pos));
         }
 
         SECTION("unexpected eof") {
-            zero::io::BufReader reader{zero::io::StringReader{inputString}, capacity};
+            zero::io::BufReader reader{zero::io::StringReader{inputString}, capacity, 102400uz};
             REQUIRE_ERROR(reader.readLine(), zero::io::Error::UnexpectedEOF);
         }
     }
@@ -99,7 +99,7 @@ TEST_CASE("buffer reader", "[io::buffer]") {
             const auto pos = GENERATE_REF(take(1, random(0uz, inputString.size() - 1)));
 
             inputString.insert(inputString.begin() + static_cast<std::ptrdiff_t>(pos), c);
-            zero::io::BufReader reader{zero::io::StringReader{inputString}, capacity};
+            zero::io::BufReader reader{zero::io::StringReader{inputString}, capacity, 102400uz};
 
             const auto data = reader.readUntil(static_cast<std::byte>(c));
             REQUIRE(data);
@@ -107,7 +107,7 @@ TEST_CASE("buffer reader", "[io::buffer]") {
         }
 
         SECTION("unexpected eof") {
-            zero::io::BufReader reader{zero::io::StringReader{inputString}, capacity};
+            zero::io::BufReader reader{zero::io::StringReader{inputString}, capacity, 102400uz};
             REQUIRE_ERROR(reader.readUntil(static_cast<std::byte>(c)), zero::io::Error::UnexpectedEOF);
         }
 
