@@ -93,8 +93,21 @@ zero::os::stat::MemoryStat zero::os::stat::memory() {
 
     const auto buffers = memory.buffers * 1024;
     const auto cached = memory.cached * 1024;
+    const auto reclaimable = stat.free + buffers + cached;
 
-    stat.used = stat.total - stat.free - buffers - cached;
+    // A kernel never reports these values, they come from a virtualized /proc/meminfo (e.g. lxcfs).
+    if (stat.total == 0 || reclaimable > stat.total)
+        throw error::StacktraceError<std::runtime_error>{
+            fmt::format(
+                "Inconsistent /proc/meminfo: total {}, free {}, buffers {}, cached {}",
+                stat.total,
+                stat.free,
+                buffers,
+                cached
+            )
+        };
+
+    stat.used = stat.total - reclaimable;
     stat.usedPercent = static_cast<double>(stat.used) / static_cast<double>(stat.total) * 100.0;
 
     if (const auto &available = memory.memoryAvailable) {
