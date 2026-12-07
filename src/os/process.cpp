@@ -110,6 +110,31 @@ namespace {
 
         return result;
     }
+
+    // Environment variable names are case-insensitive on Windows, and the environment block must be sorted that way.
+    struct EnvKeyLess {
+        bool operator()(const std::string &lhs, const std::string &rhs) const {
+            // The case folding is defined by Windows and not guaranteed to be stable, let it do the comparison.
+            const auto a = zero::error::guard(zero::strings::decode(lhs));
+            const auto b = zero::error::guard(zero::strings::decode(rhs));
+
+            const auto result = CompareStringOrdinal(
+                a.c_str(),
+                static_cast<int>(a.size()),
+                b.c_str(),
+                static_cast<int>(b.size()),
+                true
+            );
+
+            if (result == 0)
+                throw zero::error::StacktraceError<std::system_error>{
+                    static_cast<int>(GetLastError()),
+                    std::system_category()
+                };
+
+            return result == CSTR_LESS_THAN;
+        }
+    };
 #else
     // If the parent has closed fd 0 to 2, a new descriptor can land there and be overwritten by the child's dup2 calls.
     zero::os::IOResource moveAboveStdio(zero::os::IOResource resource) {
@@ -716,10 +741,10 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
         }));
     }
 
-    std::map<std::string, std::string> envs;
+    std::map<std::string, std::string, EnvKeyLess> envs;
 
     if (mInheritEnv)
-        envs = env::list();
+        envs.insert_range(env::list());
 
     for (const auto &[key, value]: mEnviron) {
         if (!value) {
