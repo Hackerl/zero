@@ -25,7 +25,7 @@ zero::log::FileSink::FileSink(
     const std::size_t maxFileSize,
     const std::size_t maxFiles
 ) : mPID{os::process::currentProcessID()},
-    mName{std::move(name)}, mDirectory{std::move(directory).value_or(filesystem::temporaryDirectory())},
+    mName{std::move(name)}, mDirectory{directory ? std::move(*directory) : filesystem::temporaryDirectory()},
     mMaxFileSize{maxFileSize}, mMaxFiles{maxFiles}, mPosition{0} {
     init();
 }
