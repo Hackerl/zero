@@ -92,10 +92,7 @@ std::map<std::string, std::string> zero::env::list() {
     for (const auto *env = ptr.get(); *env != L'\0'; env += std::wcslen(env) + 1) {
         auto tokens = strings::split(error::guard(strings::encode(env)), "=", 1);
 
-        if (tokens.size() != 2)
-            continue;
-
-        if (tokens[0].empty())
+        if (tokens.size() != 2 || tokens[0].empty())
             continue;
 
         envs.emplace(std::move(tokens[0]), std::move(tokens[1]));
@@ -108,7 +105,7 @@ std::map<std::string, std::string> zero::env::list() {
     for (const auto *ptr = environ; *ptr; ++ptr) {
         auto tokens = strings::split(*ptr, "=", 1);
 
-        if (tokens.size() != 2)
+        if (tokens.size() != 2 || tokens[0].empty())
             continue;
 
         envs.emplace(std::move(tokens[0]), std::move(tokens[1]));

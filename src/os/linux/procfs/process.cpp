@@ -91,7 +91,10 @@ std::expected<std::vector<std::string>, std::error_code> zero::os::linux::procfs
     if (content->empty())
         return std::unexpected{Error::MAYBE_ZOMBIE_PROCESS};
 
-    content->pop_back();
+    // The process may overwrite its own arguments (e.g. setproctitle), the content is not guaranteed to end with NUL.
+    if (content->back() == '\0')
+        content->pop_back();
+
     auto tokens = strings::split(*content, {"\0", 1});
 
     if (tokens.empty())
@@ -110,16 +113,18 @@ zero::os::linux::procfs::process::Process::environ() const {
     if (content->empty())
         return {};
 
-    content->pop_back();
+    // The process owns this memory and may overwrite it (e.g. setproctitle), so it is not guaranteed to be
+    // well-formed. Skip whatever cannot be parsed.
+    if (content->back() == '\0')
+        content->pop_back();
+
     std::map<std::string, std::string> environ;
 
     for (const auto &env: strings::split(*content, {"\0", 1})) {
         auto tokens = strings::split(env, "=", 1);
 
-        if (tokens.size() != 2)
-            throw error::StacktraceError<std::runtime_error>{
-                fmt::format("Malformed entry in /proc/{}/environ: missing '=' separator", mPID)
-            };
+        if (tokens.size() != 2 || tokens[0].empty())
+            continue;
 
         environ.emplace(std::move(tokens[0]), std::move(tokens[1]));
     }
