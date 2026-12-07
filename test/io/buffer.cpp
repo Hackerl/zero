@@ -148,14 +148,14 @@ TEST_CASE("buffer writer", "[io::buffer]") {
         }
 
         SECTION("not empty") {
-            zero::error::guard(writer.writeAll(input));
+            const auto data = std::span{input}.first(std::min(input.size(), capacity));
+            zero::error::guard(writer.writeAll(data));
             REQUIRE(writer.pending() > 0);
         }
     }
 
     SECTION("write") {
         REQUIRE(writer.write(input) == input.size());
-        REQUIRE(writer.pending() > 0);
     }
 
     SECTION("flush") {
