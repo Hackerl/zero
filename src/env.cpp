@@ -25,6 +25,9 @@ std::optional<std::string> zero::env::get(const std::string &name) {
     while (true) {
         const auto buffer = std::make_unique<WCHAR[]>(size);
 
+        // The last error is not updated when the call succeeds, clear it to tell an empty value from a missing one.
+        SetLastError(ERROR_SUCCESS);
+
         const auto result = GetEnvironmentVariableW(str.c_str(), buffer.get(), size);
         assert(result != size);
 
@@ -32,7 +35,12 @@ std::optional<std::string> zero::env::get(const std::string &name) {
             return error::guard(strings::encode(buffer.get()));
 
         if (result == 0) {
-            if (const auto error = GetLastError(); error != ERROR_ENVVAR_NOT_FOUND)
+            const auto error = GetLastError();
+
+            if (error == ERROR_SUCCESS)
+                return "";
+
+            if (error != ERROR_ENVVAR_NOT_FOUND)
                 throw error::StacktraceError<std::system_error>{static_cast<int>(error), std::system_category()};
 
             return std::nullopt;
