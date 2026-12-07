@@ -182,8 +182,11 @@ std::map<std::string, zero::os::net::Interface> zero::os::net::interfaces() {
 
             std::memcpy(address.ip.data(), &reinterpret_cast<const sockaddr_in *>(p->ifa_addr)->sin_addr, 4);
 
+            // The netmask may be null, e.g. for point-to-point interfaces, the prefix is 0 then.
             IPv4 mask{};
-            std::memcpy(mask.data(), &reinterpret_cast<const sockaddr_in *>(p->ifa_netmask)->sin_addr, 4);
+
+            if (const auto *netmask = p->ifa_netmask)
+                std::memcpy(mask.data(), &reinterpret_cast<const sockaddr_in *>(netmask)->sin_addr, 4);
 
             std::uint8_t prefix{0};
 
@@ -206,7 +209,9 @@ std::map<std::string, zero::os::net::Interface> zero::os::net::interfaces() {
             std::memcpy(address.ip.data(), &reinterpret_cast<const sockaddr_in6 *>(p->ifa_addr)->sin6_addr, 16);
 
             IPv6 mask{};
-            std::memcpy(mask.data(), &reinterpret_cast<const sockaddr_in6 *>(p->ifa_netmask)->sin6_addr, 16);
+
+            if (const auto *netmask = p->ifa_netmask)
+                std::memcpy(mask.data(), &reinterpret_cast<const sockaddr_in6 *>(netmask)->sin6_addr, 16);
 
             std::uint8_t prefix{0};
 
