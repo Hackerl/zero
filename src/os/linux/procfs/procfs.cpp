@@ -144,6 +144,7 @@ zero::os::linux::procfs::MemoryStat zero::os::linux::procfs::memory() {
     set(stat.vmallocUsed, "VmallocUsed");
     set(stat.vmallocChunk, "VmallocChunk");
     set(stat.hardwareCorrupted, "HardwareCorrupted");
+    set(stat.lazyFree, "LazyFree");
     set(stat.anonymousHugePages, "AnonHugePages");
     set(stat.sharedMemoryHugePages, "ShmemHugePages");
     set(stat.sharedMemoryPMDMapped, "ShmemPmdMapped");

@@ -76,6 +76,7 @@ namespace zero::os::linux::procfs {
         std::uint64_t vmallocUsed{};
         std::uint64_t vmallocChunk{};
         std::optional<std::uint64_t> hardwareCorrupted;
+        std::optional<std::uint64_t> lazyFree;
         std::optional<std::uint64_t> anonymousHugePages;
         std::optional<std::uint64_t> sharedMemoryHugePages;
         std::optional<std::uint64_t> sharedMemoryPMDMapped;
