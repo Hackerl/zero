@@ -498,7 +498,8 @@ zero::os::linux::procfs::process::Process::maps() const {
     std::list<MemoryMapping> mappings;
 
     for (const auto &line: strings::split(strings::trim(*content), "\n")) {
-        const auto fields = strings::split(line);
+        // The pathname is the last field and may contain spaces, so keep the remainder of the line intact.
+        const auto fields = strings::split(line, MappingBasicFields);
 
         if (fields.size() < MappingBasicFields)
             throw error::StacktraceError<std::runtime_error>{
