@@ -74,6 +74,10 @@ std::map<std::string, zero::os::net::Interface> zero::os::net::interfaces() {
         if (result == ERROR_SUCCESS)
             break;
 
+        // There is no adapter at all.
+        if (result == ERROR_NO_DATA)
+            return {};
+
         if (result != ERROR_BUFFER_OVERFLOW)
             throw error::StacktraceError<std::system_error>{static_cast<int>(result), std::system_category()};
 
