@@ -297,10 +297,19 @@ namespace zero::concurrent {
         }
 
         std::expected<T, TryReceiveError> tryReceive() {
-            const auto index = mCore->buffer.acquire();
+            auto index = mCore->buffer.acquire();
 
-            if (!index)
-                return std::unexpected{mCore->closed ? TryReceiveError::Disconnected : TryReceiveError::Empty};
+            if (!index) {
+                if (!mCore->closed)
+                    return std::unexpected{TryReceiveError::Empty};
+
+                // A sender may have committed an element and closed the channel after the first attempt.
+                // Closing happens after the commit, so once `closed` is observed, one more attempt sees it.
+                index = mCore->buffer.acquire();
+
+                if (!index)
+                    return std::unexpected{TryReceiveError::Disconnected};
+            }
 
             auto element = std::move(mCore->buffer[*index]);
             mCore->buffer.release(*index);
