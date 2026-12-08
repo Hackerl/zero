@@ -75,9 +75,10 @@ std::expected<std::string, std::error_code> zero::os::linux::procfs::process::Pr
     auto content = readFile("comm");
     Z_EXPECT(content);
 
-    if (content->size() < 2)
+    // The kernel always appends a newline, even when the name is empty.
+    if (content->empty())
         throw error::StacktraceError<std::runtime_error>{
-            fmt::format("Unexpected content in /proc/{}/comm: too short ({} bytes)", mPID, content->size())
+            fmt::format("/proc/{}/comm is empty", mPID)
         };
 
     content->pop_back();
