@@ -150,6 +150,8 @@ if (pty) {
 }
 ```
 
+`spawn` 会接管子进程的标准流，把三个都重定向到伪终端。在 POSIX 上，它还会安装自己的 `preExec`，让伪终端成为控制终端。传入的 `Command` 不能设置 `stdInput`、`stdOutput`、`stdError`，在 POSIX 上也不能设置 `preExec`：这些设置会被覆盖，调试构建会对此断言。
+
 ---
 
 ## 网络接口 (`net.h`)

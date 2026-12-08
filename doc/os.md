@@ -150,6 +150,8 @@ if (pty) {
 }
 ```
 
+`spawn` takes over the child's standard streams and redirects all three to the pseudo console. On POSIX it also installs its own `preExec` to make the pseudo console the controlling terminal. The `Command` passed in must not set `stdInput`, `stdOutput`, `stdError` or, on POSIX, `preExec`: such a setting would be overwritten, and a debug build asserts this.
+
 ---
 
 ## Network Interfaces (`net.h`)

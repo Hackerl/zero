@@ -401,6 +401,9 @@ zero::os::process::PseudoConsole::spawn(Command command) {
     assert(mSlave.reader);
     assert(mSlave.writer);
 
+    // spawn redirects the standard streams to the pseudo console, a setting made by the caller would be overwritten.
+    assert(!command.mStdioTypes[0] && !command.mStdioTypes[1] && !command.mStdioTypes[2]);
+
     auto child = command
                  .stdInput(Command::Stdio::from(IOResource{nullptr}))
                  .stdOutput(Command::Stdio::from(IOResource{nullptr}))
@@ -462,6 +465,11 @@ void zero::os::process::PseudoConsole::resize(const short rows, const short colu
 
 std::expected<zero::os::process::ChildProcess, std::error_code>
 zero::os::process::PseudoConsole::spawn(Command command) {
+    // spawn redirects the standard streams to the pseudo console and installs its own preExec to set the controlling
+    // terminal, a setting made by the caller would be overwritten.
+    assert(!command.mStdioTypes[0] && !command.mStdioTypes[1] && !command.mStdioTypes[2]);
+    assert(!command.mPreExec);
+
     auto child = command
                  .setSID()
                  .preExec([]() -> std::expected<void, std::error_code> {
