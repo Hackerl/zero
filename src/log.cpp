@@ -55,12 +55,21 @@ void zero::log::FileSink::rotate() {
     auto iterator = error::guard(filesystem::readDirectory(mDirectory));
 
     while (const auto entry = error::guard(iterator.next())) {
-        if (!error::guard(entry->isRegularFile()))
-            continue;
-
         const auto &path = entry->path();
 
         if (!filesystem::stringify(path.filename()).starts_with(prefix))
+            continue;
+
+        const auto isRegularFile = entry->isRegularFile();
+
+        if (!isRegularFile) {
+            if (const auto &error = isRegularFile.error(); error != std::errc::no_such_file_or_directory)
+                throw error::StacktraceError<std::system_error>{error};
+
+            continue;
+        }
+
+        if (!*isRegularFile)
             continue;
 
         logs.push_back(path);
@@ -68,8 +77,12 @@ void zero::log::FileSink::rotate() {
 
     logs.sort();
 
-    for (const auto &log: logs | std::views::reverse | std::views::drop(mMaxFiles))
-        error::guard(filesystem::remove(log));
+    for (const auto &log: logs | std::views::reverse | std::views::drop(mMaxFiles)) {
+        if (const auto result = filesystem::remove(log);
+            !result && result.error() != std::errc::no_such_file_or_directory) {
+            throw error::StacktraceError<std::system_error>{result.error()};
+        }
+    }
 
     init();
 }
