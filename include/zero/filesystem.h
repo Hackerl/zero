@@ -20,6 +20,13 @@ namespace zero::filesystem {
     std::filesystem::path applicationPath();
     std::filesystem::path applicationDirectory();
 
+    /*
+     * Known limitation: both functions read through `std::ifstream` and tell a read error from the end of the file
+     * by `eofbit`. libstdc++ throws from `underflow` on a read error, so `istream` sets `badbit` and `errno` is
+     * kept. libc++ and MSVC STL only see `fread` return 0, and set `eofbit` for an error as well. The standard
+     * allows both. With those standard libraries a read error such as `EISDIR` (reading a directory) or `EIO` is
+     * reported as success, with the data read so far, which may be empty.
+     */
     std::expected<std::vector<std::byte>, std::error_code> read(const std::filesystem::path &path);
     std::expected<std::string, std::error_code> readString(const std::filesystem::path &path);
 
