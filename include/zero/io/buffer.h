@@ -71,6 +71,11 @@ namespace zero::io {
             return std::string{reinterpret_cast<const char *>(data->data()), data->size()};
         }
 
+        // Once `LengthExceeded` is returned the data can no longer be trusted, do not read from this reader again.
+        // The bytes before the current chunk are dropped with the error, and the rest of the overlong line is
+        // still in the buffer or the underlying reader, so a later call would return the tail of that line as if
+        // it were a whole one. Close the connection instead.
+        // `readLine` checks the length before it removes a trailing '\r', so the limit counts that '\r' as well.
         std::expected<std::vector<std::byte>, std::error_code> readUntil(const std::byte byte) override {
             std::vector<std::byte> data;
 

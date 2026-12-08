@@ -84,7 +84,9 @@ bw.flush(); // 将内部缓冲区刷写到底层写入器
 
 `BufWriter::write` 遇到大于缓冲区容量的数据时，会先刷写已缓冲的数据，再直接写入底层写入器，不经缓冲区拷贝。
 
-`BufReader` 的构造形式为 `BufReader<T>{reader, capacity, maxLength}`，`capacity` 默认 8192 字节，`maxLength` 默认 64 KiB。`readLine()` 和 `readUntil()` 会持续累积数据直到遇到分隔符；累积的数据（不含分隔符）超过 `maxLength` 时，返回 `BufReaderError::LengthExceeded`。这样可以避免对端一直不发送分隔符而耗尽内存。需要读取更长的行时，请调大 `maxLength`。
+`BufReader` 的构造形式为 `BufReader<T>{reader, capacity, maxLength}`，`capacity` 默认 8192 字节，`maxLength` 默认 64 KiB。`readLine()` 和 `readUntil()` 会持续累积数据直到遇到分隔符；累积的数据（不含分隔符）超过 `maxLength` 时，返回 `BufReaderError::LengthExceeded`。这样可以避免对端一直不发送分隔符而耗尽内存。需要读取更长的行时，请调大 `maxLength`。`readLine()` 在去掉结尾的 `\r` 之前检查长度，所以以 CRLF 结尾的行，`\r` 也计入长度。
+
+返回 `LengthExceeded` 之后，不要再使用这个读取器：超长行的一部分已经被丢弃，剩下的部分还在缓冲区或底层读取器里，之后的调用会把这一行的尾部当作完整的一行返回。请关闭连接。
 
 `BufReaderError` 值：`InvalidArgument`（`peek` 请求大小超过缓冲区容量）、`UnexpectedEOF`、`LengthExceeded`（`readLine`/`readUntil` 超过 `maxLength`）。
 
