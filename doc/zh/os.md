@@ -135,6 +135,8 @@ if (child) {
 
 **继承的资源：** 在 POSIX 上，用 `inheritedResource` / `inheritedResources` 传入的资源，其描述符必须大于 2，因为子进程的 0 到 2 号描述符由 `Stdio` 设置；调试构建会对此断言。`spawn` 内部创建的描述符，即使父进程关闭了自己的 stdin、stdout 或 stderr，也会被移到 2 号以上。
 
+**POSIX 上的 `SIGCHLD`：** process 模块用 `waitpid` 回收子进程，所以 `SIGCHLD` 不能设为 `SIG_IGN`，处理函数也不能带 `SA_NOCLDWAIT`。这两种情况下内核会自己回收子进程，`waitpid` 返回 `ECHILD`，`wait`、`tryWait` 以及基于它们的接口都拿不到退出状态。`exec` 失败时，`spawn` 自己的清理路径也可能抛出 `ECHILD`。使用本模块之前，请恢复默认处理（`SIG_DFL`），或者安装不带 `SA_NOCLDWAIT` 的处理函数。
+
 **Windows 命令行转义：** `arg` 按 `CommandLineToArgvW` 的规则转义，这是使用 C 运行库解析命令行的程序所期望的。用其他规则解析命令行的程序，可能会以不同的方式理解已转义的参数。常见的是 `cmd.exe`，执行批处理文件（`.bat`、`.cmd`）时也一样：`\"` 对它不是引号转义，引号可能提前闭合，之后的 `&`、`|`、`<`、`>`、`^` 会被解释，`%VAR%` 即使在引号内也会被展开。不可信的参数可以借此执行任意命令，所以不要用 `arg` 向这类程序传递不可信的输入。请自行按目标程序的规则转义，再用 `rawArgs` 传递：此时命令行是程序名（仍由库转义）加上这个字符串原样拼接。`rawArgs` 的优先级高于 `arg` 和 `args`，不要同时使用。
 
 ### PseudoConsole（伪终端）
