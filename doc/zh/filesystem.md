@@ -120,3 +120,5 @@ zero::filesystem::readSymlink(path)          // expected<path, error_code>
 - `readDirectory` 和 `walkDirectory` 返回 `NoExcept<T>` 迭代器。反复调用 `.next()` 即可；它返回 `expected<optional<DirectoryEntry>>`，`nullopt` 的 optional 表示目录遍历结束。
 - 在 Windows 上，路径字符串以 UTF-8 编码，在传递给 OS 前会内部转换为宽字符。
 - 所有谓词（`isDirectory`、`isRegularFile`、`isSymlink` 等）也提供自由函数形式，封装了对应的 `std::filesystem` 函数。
+- `write` 也会报告把文件刷写到操作系统时的错误（如 `ENOSPC`），而不只是写入本身的错误。
+- `skip_existing` 或 `update_existing` 使 `copyFile` 跳过文件时，它不复制文件并返回成功。

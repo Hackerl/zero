@@ -34,6 +34,8 @@ void reset();  // clear the event (for manual-reset mode)
 bool isSet();  // query state without blocking
 ```
 
+Without a timeout, `wait()` waits indefinitely. A timeout must be greater than 0 and at most 4294967 ms (about 71 minutes); behavior outside this range is unspecified, because the platform primitives disagree there: on macOS a timeout of 0 means an infinite wait and larger values are truncated, on Windows larger values wrap around, and on Linux a negative value fails with `EINVAL`. The timeout is not a strict upper bound: it restarts after a wakeup that does not consume the event (for example, when another waiter takes it first).
+
 ### Example
 
 ```cpp
@@ -105,4 +107,5 @@ buf.full();
 
 - `reserve()` and `acquire()` return `std::nullopt` when the buffer is full or empty, respectively. They never block.
 - Each slot must be committed after writing and released after reading. Skipping these calls corrupts the buffer state.
+- `T` must not throw when it is assigned to or moved from a slot (between `reserve()` and `commit()`, and between `acquire()` and `release()`). If it does, the slot stays in its in-progress state and the next thread that reaches it spins forever.
 - `CircularBuffer` itself does not block. `concurrent::channel` wraps it with a mutex+condvar for the blocking `send()`/`receive()` paths.

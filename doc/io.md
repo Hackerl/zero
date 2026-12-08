@@ -82,7 +82,11 @@ bw.write(data_span);
 bw.flush(); // flush internal buffer to underlying writer
 ```
 
-`BufReaderError` values: `InvalidArgument` (peek size exceeds buffer capacity), `UnexpectedEOF`.
+`BufWriter::write` passes data larger than the buffer capacity straight to the underlying writer (after flushing any pending data) instead of copying it through the buffer.
+
+The `BufReader` constructor is `BufReader<T>{reader, capacity, maxLength}`. `capacity` defaults to 8192 bytes and `maxLength` to 64 KiB. `readLine()` and `readUntil()` accumulate data until the delimiter is found, and fail with `BufReaderError::LengthExceeded` once the data, not counting the delimiter, is longer than `maxLength`. This keeps a peer that never sends the delimiter from exhausting memory. Raise `maxLength` to read longer lines.
+
+`BufReaderError` values: `InvalidArgument` (peek size exceeds buffer capacity), `UnexpectedEOF`, `LengthExceeded` (`readLine`/`readUntil` exceeded `maxLength`).
 
 ---
 

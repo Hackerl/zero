@@ -110,6 +110,17 @@ When formatted (e.g., for `FileSink`), a `Record` is rendered as:
 
 ---
 
+## Environment Variables
+
+Both variables are read once, when the first sink is added to a `Logger`. A value that is not an integer, or `ZERO_LOG_LEVEL` outside 0 to 3, is ignored.
+
+| Variable | Meaning |
+|---|---|
+| `ZERO_LOG_LEVEL` | Raises every sink to at least this level: 0 = Error, 1 = Warning, 2 = Info, 3 = Debug. A sink configured at `Warning` with `ZERO_LOG_LEVEL=3` also receives Info and Debug records. |
+| `ZERO_LOG_TIMEOUT` | Milliseconds a log call waits for room in the internal queue before the record is dropped and an error is printed to stderr. When unset, or not greater than 0, a log call blocks until there is room. |
+
+---
+
 ## Notes
 
 - The logger runs a background thread and communicates via `concurrent::channel`. Calling `sync()` blocks until all queued records are processed.

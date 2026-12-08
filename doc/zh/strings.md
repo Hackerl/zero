@@ -97,3 +97,4 @@ auto all = zero::env::list();                          // map<string, string>
 - 带分隔符的 `split` 会忽略连续分隔符之间的空字段，除非指定了 `limit`。
 - `toNumber` 内部使用 `std::from_chars`，与语言环境无关，要求整个字符串都是数字（`"12abc"` 会失败）。`toNumberPrefix` 解析最长的合法数字前缀，忽略其余部分。
 - `encode`/`decode` 依赖 iconv；在非 Windows 平台上，iconv 通过系统库提供。
+- 只有变量未设置时，`env::get` 才返回 `std::nullopt`；值为空字符串的变量返回 `""`，Windows 上也一样。`env::list()` 会跳过没有名字的条目。

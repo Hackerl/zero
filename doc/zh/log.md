@@ -110,6 +110,17 @@ if (logger->enabled(zero::log::Level::Debug, "network")) { /* 标签范围的检
 
 ---
 
+## 环境变量
+
+两个变量都只在第一个 Sink 被添加到 `Logger` 时读取一次。不是整数的值会被忽略，`ZERO_LOG_LEVEL` 超出 0 到 3 的范围时也会被忽略。
+
+| 变量 | 含义 |
+|---|---|
+| `ZERO_LOG_LEVEL` | 把所有 Sink 的级别至少提高到该级别：0 = Error，1 = Warning，2 = Info，3 = Debug。配置为 `Warning` 的 Sink 在 `ZERO_LOG_LEVEL=3` 时也会收到 Info 和 Debug 记录。 |
+| `ZERO_LOG_TIMEOUT` | 日志调用等待内部队列有空位的毫秒数，超时后丢弃该记录并向 stderr 输出错误。未设置或不大于 0 时，日志调用会一直阻塞到有空位。 |
+
+---
+
 ## 注意事项
 
 - 日志器运行一个后台线程，通过 `concurrent::channel` 通信。调用 `sync()` 会阻塞直到所有排队的记录处理完毕。

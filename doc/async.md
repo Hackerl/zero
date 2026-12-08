@@ -46,6 +46,8 @@ std::thread([p = std::move(promise)]() mutable {
 
 Return `resolve(value)` / `reject(error)` from a `.then()` / `.fail()` callback to create an already-settled future without constructing a `Promise` manually — they implicitly convert to `SemiFuture` or `Future`.
 
+When `E` is `std::exception_ptr`, `Promise::reject()` also accepts an exception derived from `std::exception`, and copies it using its static type. If the argument is a reference to a base class, such as `catch (const std::exception &e)`, the dynamic type and message are lost. In a catch block, use `p.reject(std::current_exception())` instead.
+
 ---
 
 ## Chaining

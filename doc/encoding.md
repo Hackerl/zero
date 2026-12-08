@@ -32,6 +32,8 @@ if (result) {
 | Value | Meaning |
 |---|---|
 | `InvalidLength` | Input length is not a multiple of 4 |
+| `InvalidCharacter` | Input contains a character outside the base64 alphabet |
+| `InvalidPadding` | `=` appears anywhere other than the last one or two characters of the input |
 
 ---
 

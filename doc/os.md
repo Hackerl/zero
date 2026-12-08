@@ -45,6 +45,8 @@ auto fd = r.release(); // release ownership
 
 `IOResource` extends `Resource` with `IReader`, `IWriter`, `ICloseable`, `ISeekable`, `IFileDescriptor`. Unlike `Resource::close()`, `IOResource::close()` implements `ICloseable` and returns `expected<void, error_code>`. `ICloseable::close()` returns `expected` because higher-level closeable types (e.g. TLS) may produce expected errors during shutdown. `Resource::close()` does not implement `ICloseable` — any failure closing a raw OS handle indicates a programming error (e.g. `EBADF`) or an extreme system-level condition (e.g. `EIO`), never an expected runtime condition, so errors are thrown as exceptions. Signal interruption is handled internally; per POSIX, if `close` is interrupted by a signal the file descriptor is already closed and this is not treated as an error.
 
+The destructor calls `close()`, so a failure there throws out of a destructor and terminates the process. This is intentional: `close()` only fails in rare cases (`EBADF` means the caller wrapped an invalid descriptor; `EIO`/`ENOSPC`/`EDQUOT` only show up on NFS-like filesystems), and crashing surfaces the problem instead of hiding it. A caller that needs to handle the failure should call `close()` explicitly and catch the exception. The handle is already invalidated by then, so the destructor does not close it a second time. Move assignment closes the handle the target previously held.
+
 ---
 
 ## Process Management (`process.h`)
@@ -127,6 +129,10 @@ if (child) {
 
 **Windows-only options:** `creationFlags(DWORD)`, `showWindow(WORD)`, `rawAttribute(attr, value, size)`, `rawArgs(string)`.
 
+**Environment variable names on Windows** are case-insensitive: `env("path", "...")` overrides an inherited `PATH` instead of adding a second variable.
+
+**Inherited resources:** on POSIX, resources passed with `inheritedResource` / `inheritedResources` must have a descriptor greater than 2, because the child's descriptors 0 to 2 are set up by `Stdio`; a debug build asserts this. Descriptors that `spawn` creates internally are moved above 2 even when the parent has closed its own stdin, stdout or stderr.
+
 **Windows command line escaping:** `arg` escapes with the rules of `CommandLineToArgvW`, which is what programs using the C runtime expect. A program that parses its command line with other rules may interpret an escaped argument differently. `cmd.exe` is the common case, also when it runs a batch file (`.bat`, `.cmd`): `\"` does not escape a quote for it, so the quote can end early and `&`, `|`, `<`, `>` and `^` are then interpreted, and `%VAR%` is expanded even inside quotes. An untrusted argument can run arbitrary commands this way, so do not pass untrusted input to such a program with `arg`. Escape the arguments yourself according to its rules and pass them with `rawArgs`: the command line is then the program, which the library still escapes, followed by this string as is. `rawArgs` takes precedence over `arg` and `args`, do not use them together.
 
 ### PseudoConsole (PTY)
@@ -155,6 +161,8 @@ for (auto &[name, iface] : ifaces) {
 }
 ```
 
+On Windows a machine without any network adapter gives an empty map. On Unix an address whose netmask is missing (for example on a point-to-point interface) gets a prefix length of 0.
+
 IP type aliases: `IPv4 = std::array<std::byte, 4>`, `IPv6 = std::array<std::byte, 16>`, `IP = std::variant<IPv4, IPv6>`.
 
 Constants: `LocalhostIPv4`, `BroadcastIPv4`, `UnspecifiedIPv4`, `LocalhostIPv6`, `UnspecifiedIPv6`.
@@ -169,6 +177,8 @@ Constants: `LocalhostIPv4`, `BroadcastIPv4`, `UnspecifiedIPv4`, `LocalhostIPv6`,
 auto cpu = zero::os::stat::cpu();       // CPUTime{user, system, idle} — throws
 auto mem = zero::os::stat::memory();    // MemoryStat{total, used, available, free, usedPercent} — throws
 ```
+
+On Linux, `memory()` throws `std::runtime_error` when `/proc/meminfo` is inconsistent (total is 0, or free + buffers + cached exceeds total), which a virtualized `/proc` such as lxcfs can produce.
 
 ---
 

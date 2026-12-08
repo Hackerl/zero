@@ -45,6 +45,8 @@ auto fd = r.release();    // 释放所有权
 
 `IOResource` 在 `Resource` 基础上实现了 `IReader`、`IWriter`、`ICloseable`、`ISeekable`、`IFileDescriptor`。与 `Resource::close()` 不同，`IOResource::close()` 实现了 `ICloseable` 接口，返回 `expected<void, error_code>`。`ICloseable::close()` 返回 `expected` 是因为该接口是抽象的，上层实现（如 TLS）在关闭时可能产生预期内的错误。`Resource::close()` 不实现 `ICloseable`——关闭原生 OS 句柄时发生的任何失败均属于代码错误（如 `EBADF`）或极端的系统级错误（如 `EIO`），而非预期的运行时状况，因此以异常形式抛出。信号打断已在内部处理：根据 POSIX 标准，`close` 被信号打断时文件描述符已关闭，不视为错误。
 
+析构函数会调用 `close()`，所以它在析构函数中失败时，异常会逃出析构函数并终止进程。这是有意为之：`close()` 只在少数情况下失败（`EBADF` 表示调用方包装了无效的描述符；`EIO`/`ENOSPC`/`EDQUOT` 只会出现在类似 NFS 的文件系统上），崩溃能暴露问题，而不是把它藏起来。需要处理失败的调用方应显式调用 `close()` 并捕获异常。此时句柄已经失效，析构函数不会再次关闭它。移动赋值会先关闭目标对象原先持有的句柄。
+
 ---
 
 ## 进程管理 (`process.h`)
@@ -127,6 +129,10 @@ if (child) {
 
 **仅 Windows：** `creationFlags(DWORD)`、`showWindow(WORD)`、`rawAttribute(attr, value, size)`、`rawArgs(string)`。
 
+**Windows 上的环境变量名**不区分大小写：`env("path", "...")` 会覆盖继承来的 `PATH`，而不是再添加一个变量。
+
+**继承的资源：** 在 POSIX 上，用 `inheritedResource` / `inheritedResources` 传入的资源，其描述符必须大于 2，因为子进程的 0 到 2 号描述符由 `Stdio` 设置；调试构建会对此断言。`spawn` 内部创建的描述符，即使父进程关闭了自己的 stdin、stdout 或 stderr，也会被移到 2 号以上。
+
 **Windows 命令行转义：** `arg` 按 `CommandLineToArgvW` 的规则转义，这是使用 C 运行库解析命令行的程序所期望的。用其他规则解析命令行的程序，可能会以不同的方式理解已转义的参数。常见的是 `cmd.exe`，执行批处理文件（`.bat`、`.cmd`）时也一样：`\"` 对它不是引号转义，引号可能提前闭合，之后的 `&`、`|`、`<`、`>`、`^` 会被解释，`%VAR%` 即使在引号内也会被展开。不可信的参数可以借此执行任意命令，所以不要用 `arg` 向这类程序传递不可信的输入。请自行按目标程序的规则转义，再用 `rawArgs` 传递：此时命令行是程序名（仍由库转义）加上这个字符串原样拼接。`rawArgs` 的优先级高于 `arg` 和 `args`，不要同时使用。
 
 ### PseudoConsole（伪终端）
@@ -155,6 +161,8 @@ for (auto &[name, iface] : ifaces) {
 }
 ```
 
+在 Windows 上，没有任何网络适配器时返回空 map。在 Unix 上，缺少网络掩码的地址（例如点对点接口）前缀长度为 0。
+
 IP 类型别名：`IPv4 = std::array<std::byte, 4>`、`IPv6 = std::array<std::byte, 16>`、`IP = std::variant<IPv4, IPv6>`。
 
 常量：`LocalhostIPv4`、`BroadcastIPv4`、`UnspecifiedIPv4`、`LocalhostIPv6`、`UnspecifiedIPv6`。
@@ -169,6 +177,8 @@ IP 类型别名：`IPv4 = std::array<std::byte, 4>`、`IPv6 = std::array<std::by
 auto cpu = zero::os::stat::cpu();     // CPUTime{user, system, idle}，失败时抛异常
 auto mem = zero::os::stat::memory();  // MemoryStat{total, used, available, free, usedPercent}，失败时抛异常
 ```
+
+在 Linux 上，`/proc/meminfo` 的内容不一致时（total 为 0，或 free + buffers + cached 超过 total），`memory()` 会抛出 `std::runtime_error`，虚拟化的 `/proc`（如 lxcfs）可能出现这种情况。
 
 ---
 

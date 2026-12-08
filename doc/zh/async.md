@@ -44,6 +44,8 @@ std::thread([p = std::move(promise)]() mutable {
 
 在 `.then()` / `.fail()` 回调中返回 `resolve(value)` / `reject(error)` 可创建已完成的 Future，无需手动构造 `Promise`——它们可隐式转换为 `SemiFuture` 或 `Future`。
 
+当 `E` 为 `std::exception_ptr` 时，`Promise::reject()` 也接受派生自 `std::exception` 的异常，并按其静态类型拷贝。如果传入的是基类引用（例如 `catch (const std::exception &e)`），动态类型和消息会丢失。在 catch 块中请改用 `p.reject(std::current_exception())`。
+
 ---
 
 ## 链式调用

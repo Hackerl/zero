@@ -32,6 +32,8 @@ if (result) {
 | 值 | 含义 |
 |---|---|
 | `InvalidLength` | 输入长度不是 4 的倍数 |
+| `InvalidCharacter` | 输入包含 base64 字母表之外的字符 |
+| `InvalidPadding` | `=` 出现在输入最后一两个字符之外的位置 |
 
 ---
 

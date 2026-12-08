@@ -97,3 +97,4 @@ auto all = zero::env::list();                           // map<string, string>
 - `split` with a delimiter ignores empty tokens between consecutive delimiters unless `limit` is specified.
 - `toNumber` uses `std::from_chars` internally and is locale-independent. It requires the whole string to be a number (`"12abc"` fails). `toNumberPrefix` parses the longest valid numeric prefix and ignores the rest.
 - `encode`/`decode` require iconv; on non-Windows platforms iconv is available via system libraries.
+- `env::get` returns `std::nullopt` only when the variable is not set. A variable set to an empty string gives `""`, on Windows too. `env::list()` skips entries without a name.
