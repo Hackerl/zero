@@ -216,6 +216,12 @@ namespace zero::os::process {
         [[nodiscard]] const std::map<std::string, std::optional<std::string>> &envs() const;
         [[nodiscard]] const std::vector<Resource> &inheritedResources() const;
 
+        // On Windows the arguments are escaped following the rules of CommandLineToArgvW, which is what programs
+        // parsing their command line with the C runtime expect. A program that parses it with other rules, such as
+        // cmd.exe (also when running a .bat or .cmd file), may interpret an escaped argument differently: \" does
+        // not escape a quote for it, so the quote can end early and characters such as & | < > ^ are then
+        // interpreted, and %VAR% is expanded even inside quotes. Do not pass untrusted input to such a program with
+        // arg, escape it yourself and use rawArgs instead.
         template<meta::Mutable Self>
         Self &&arg(this Self &&self, std::string arg) {
             self.mArguments.push_back(std::move(arg));
@@ -309,6 +315,15 @@ namespace zero::os::process {
             return std::forward<Self>(self);
         }
 
+        // The command line is the program, escaped by the library, followed by this string as is. The caller is
+        // responsible for escaping it according to the rules of the program, see arg. It takes precedence over
+        // arg and args, they must not be used together.
+        template<meta::Mutable Self>
+        Self &&rawArgs(this Self &&self, std::string args) {
+            self.mRawArguments = std::move(args);
+            return std::forward<Self>(self);
+        }
+
         template<meta::Mutable Self>
         Self &&rawAttribute(this Self &&self, const DWORD_PTR attribute, const PVOID value, const SIZE_T size) {
             self.mRawAttributes.emplace_back(attribute, value, size);
@@ -374,6 +389,7 @@ namespace zero::os::process {
         std::array<std::optional<Stdio>, 3> mStdioTypes;
         std::vector<Resource> mInheritedResources;
 #ifdef _WIN32
+        std::optional<std::string> mRawArguments;
         DWORD mCreationFlags{0};
         std::optional<WORD> mShowWindow;
         std::vector<std::tuple<DWORD_PTR, PVOID, SIZE_T>> mRawAttributes;

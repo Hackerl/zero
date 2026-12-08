@@ -125,7 +125,9 @@ if (child) {
 
 **仅 POSIX：** `setSID()`、`arg0(name)`、`processGroup(pgid)`、`uid(uid)`、`gid(gid)`、`groups(gids)`、`preExec(f)`。
 
-**仅 Windows：** `creationFlags(DWORD)`、`showWindow(WORD)`、`rawAttribute(attr, value, size)`。
+**仅 Windows：** `creationFlags(DWORD)`、`showWindow(WORD)`、`rawAttribute(attr, value, size)`、`rawArgs(string)`。
+
+**Windows 命令行转义：** `arg` 按 `CommandLineToArgvW` 的规则转义，这是使用 C 运行库解析命令行的程序所期望的。用其他规则解析命令行的程序，可能会以不同的方式理解已转义的参数。常见的是 `cmd.exe`，执行批处理文件（`.bat`、`.cmd`）时也一样：`\"` 对它不是引号转义，引号可能提前闭合，之后的 `&`、`|`、`<`、`>`、`^` 会被解释，`%VAR%` 即使在引号内也会被展开。不可信的参数可以借此执行任意命令，所以不要用 `arg` 向这类程序传递不可信的输入。请自行按目标程序的规则转义，再用 `rawArgs` 传递：此时命令行是程序名（仍由库转义）加上这个字符串原样拼接。`rawArgs` 的优先级高于 `arg` 和 `args`，不要同时使用。
 
 ### PseudoConsole（伪终端）
 

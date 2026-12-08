@@ -125,7 +125,9 @@ if (child) {
 
 **POSIX-only options:** `setSID()`, `arg0(name)`, `processGroup(pgid)`, `uid(uid)`, `gid(gid)`, `groups(gids)`, `preExec(f)`.
 
-**Windows-only options:** `creationFlags(DWORD)`, `showWindow(WORD)`, `rawAttribute(attr, value, size)`.
+**Windows-only options:** `creationFlags(DWORD)`, `showWindow(WORD)`, `rawAttribute(attr, value, size)`, `rawArgs(string)`.
+
+**Windows command line escaping:** `arg` escapes with the rules of `CommandLineToArgvW`, which is what programs using the C runtime expect. A program that parses its command line with other rules may interpret an escaped argument differently. `cmd.exe` is the common case, also when it runs a batch file (`.bat`, `.cmd`): `\"` does not escape a quote for it, so the quote can end early and `&`, `|`, `<`, `>` and `^` are then interpreted, and `%VAR%` is expanded even inside quotes. An untrusted argument can run arbitrary commands this way, so do not pass untrusted input to such a program with `arg`. Escape the arguments yourself according to its rules and pass them with `rawArgs`: the command line is then the program, which the library still escapes, followed by this string as is. `rawArgs` takes precedence over `arg` and `args`, do not use them together.
 
 ### PseudoConsole (PTY)
 

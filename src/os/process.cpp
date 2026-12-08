@@ -601,6 +601,9 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
 #endif
 
 #ifdef _WIN32
+    // rawArgs and arg/args are mutually exclusive, rawArgs would take precedence in a release build.
+    assert(!mRawArguments || mArguments.empty());
+
     std::array<std::optional<IOResource>, 6> resources;
 
     constexpr std::array indexMapping{StdinR, StdoutW, StderrW};
@@ -774,16 +777,27 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
     if (environment.empty())
         environment.push_back(L'\0');
 
-    std::vector arguments{filesystem::stringify(mPath)};
-    arguments.append_range(mArguments);
+    std::wstring cmd;
 
-    auto cmd = error::guard(
-        strings::decode(
-            to_string(
-                fmt::join(arguments | std::views::transform(quote), " ")
+    if (mRawArguments) {
+        cmd = error::guard(
+            strings::decode(
+                fmt::format("{} {}", quote(filesystem::stringify(mPath)), *mRawArguments)
             )
-        )
-    );
+        );
+    }
+    else {
+        std::vector arguments{filesystem::stringify(mPath)};
+        arguments.append_range(mArguments);
+
+        cmd = error::guard(
+            strings::decode(
+                to_string(
+                    fmt::join(arguments | std::views::transform(quote), " ")
+                )
+            )
+        );
+    }
 
     PROCESS_INFORMATION info{};
 

@@ -307,11 +307,11 @@ TEST_CASE("spawn child process with complex escape characters", "[os::process]")
     constexpr std::array args{"\t", "\"", " ", "\\", "\t\", \\", "a", "b", "c"};
 
     auto child = zero::os::process::Command{"findstr"}
-                    .args({args.begin(), args.end()})
-                    .stdInput(zero::os::process::Command::Stdio::null())
-                    .stdOutput(zero::os::process::Command::Stdio::null())
-                    .stdError(zero::os::process::Command::Stdio::null())
-                    .spawn();
+                 .args({args.begin(), args.end()})
+                 .stdInput(zero::os::process::Command::Stdio::null())
+                 .stdOutput(zero::os::process::Command::Stdio::null())
+                 .stdError(zero::os::process::Command::Stdio::null())
+                 .spawn();
     REQUIRE(child);
     Z_DEFER(child->wait());
 
@@ -321,6 +321,26 @@ TEST_CASE("spawn child process with complex escape characters", "[os::process]")
     REQUIRE_THAT(
         (std::ranges::subrange{cmdline->begin() + 1, cmdline->end()}),
         Catch::Matchers::RangeEquals(args)
+    );
+}
+
+TEST_CASE("spawn child process with raw arguments", "[os::process]") {
+    // Quoted by the caller, an argument with a space is one argument and a bare one is split into two.
+    auto child = zero::os::process::Command{"findstr"}
+                 .rawArgs(R"("a b" c\d)")
+                 .stdInput(zero::os::process::Command::Stdio::null())
+                 .stdOutput(zero::os::process::Command::Stdio::null())
+                 .stdError(zero::os::process::Command::Stdio::null())
+                 .spawn();
+    REQUIRE(child);
+    Z_DEFER(child->wait());
+
+    const auto cmdline = child->cmdline();
+    REQUIRE(cmdline);
+    REQUIRE_THAT(*cmdline, Catch::Matchers::SizeIs(3));
+    REQUIRE_THAT(
+        (std::ranges::subrange{cmdline->begin() + 1, cmdline->end()}),
+        Catch::Matchers::RangeEquals({"a b", "c\\d"})
     );
 }
 #endif
