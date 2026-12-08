@@ -366,6 +366,10 @@ namespace zero::os::process {
             return std::forward<Self>(self);
         }
 
+        // `f` runs in the child process after fork and before exec, so in a multithreaded program it must only
+        // call async-signal-safe functions (no allocation, no locks). It must not throw: report failure by returning
+        // an error whose category is std::system_category(), which `spawn` returns to the caller. An exception unwinds
+        // out of `spawn` inside the child, which then runs the caller's code as a second parent.
         template<meta::Mutable Self>
         Self &&preExec(this Self &&self, std::function<std::expected<void, std::error_code>()> f) {
             self.mPreExec = std::move(f);

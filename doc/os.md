@@ -127,6 +127,8 @@ if (child) {
 
 **POSIX-only options:** `setSID()`, `arg0(name)`, `processGroup(pgid)`, `uid(uid)`, `gid(gid)`, `groups(gids)`, `preExec(f)`.
 
+**`preExec` callback:** it runs in the child process after `fork` and before `exec`. In a multithreaded program the child may only call async-signal-safe functions, so the callback must not allocate or take locks. It must not throw. Report a failure by returning an error whose category is `std::system_category()`, and `spawn` returns it to the caller. An exception unwinds out of `spawn` inside the child, which then runs the caller's code as a second parent while the parent sees a successful `exec`.
+
 **Windows-only options:** `creationFlags(DWORD)`, `showWindow(WORD)`, `rawAttribute(attr, value, size)`, `rawArgs(string)`.
 
 **Environment variable names on Windows** are case-insensitive: `env("path", "...")` overrides an inherited `PATH` instead of adding a second variable.
