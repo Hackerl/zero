@@ -316,6 +316,9 @@ std::expected<std::string, std::error_code> zero::os::macos::process::Process::u
 
 // ReSharper disable once CppMemberFunctionMayBeConst
 std::expected<void, std::error_code> zero::os::macos::process::Process::kill(const int sig) {
+    // A moved-from Process holds -1, and kill(-1, sig) targets every process the caller may signal.
+    assert(mPID > 0);
+
     Z_EXPECT(unix::expected([&] {
         return ::kill(mPID, sig);
     }));
