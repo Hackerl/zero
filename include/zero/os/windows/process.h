@@ -59,6 +59,10 @@ namespace zero::os::windows::process {
         [[nodiscard]] std::expected<IOStat, std::error_code> io() const;
 
         [[nodiscard]] std::expected<DWORD, std::error_code> exitCode() const;
+
+        // The timeout must not be negative and at most 4294967294 ms (INFINITE - 1, about 49.7 days), because it is
+        // passed to WaitForSingleObject as DWORD: larger values wrap around, and 0xFFFFFFFF is INFINITE.
+        // Behavior outside this range is unspecified. No timeout means waiting forever.
         [[nodiscard]] std::expected<void, std::error_code> wait(std::optional<std::chrono::milliseconds> timeout) const;
 
         [[nodiscard]] std::expected<std::string, std::error_code> user() const;
