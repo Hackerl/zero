@@ -131,7 +131,7 @@ if (child) {
 
 **Windows-only options:** `creationFlags(DWORD)`, `showWindow(WORD)`, `rawAttribute(attr, value, size)`, `rawArgs(string)`.
 
-**Environment variable names on Windows** are case-insensitive: `env("path", "...")` overrides an inherited `PATH` instead of adding a second variable.
+**Environment variable names on Windows** are case-insensitive: `env("path", "...")` overrides an inherited `PATH` instead of adding a second variable. Do not set or remove the same variable under different spellings on one `Command` (for example `env("Path", a)` and `env("PATH", b)`): the settings of a `Command` are kept case-sensitively and applied in the byte order of their names, so the result does not depend on the order of the calls.
 
 **Inherited resources:** on POSIX, resources passed with `inheritedResource` / `inheritedResources` must have a descriptor greater than 2, because the child's descriptors 0 to 2 are set up by `Stdio`; a debug build asserts this. Descriptors that `spawn` creates internally are moved above 2 even when the parent has closed its own stdin, stdout or stderr.
 

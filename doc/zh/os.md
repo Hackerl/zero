@@ -131,7 +131,7 @@ if (child) {
 
 **仅 Windows：** `creationFlags(DWORD)`、`showWindow(WORD)`、`rawAttribute(attr, value, size)`、`rawArgs(string)`。
 
-**Windows 上的环境变量名**不区分大小写：`env("path", "...")` 会覆盖继承来的 `PATH`，而不是再添加一个变量。
+**Windows 上的环境变量名**不区分大小写：`env("path", "...")` 会覆盖继承来的 `PATH`，而不是再添加一个变量。不要在同一个 `Command` 上用不同的大小写设置或删除同一个变量（例如 `env("Path", a)` 和 `env("PATH", b)`）：`Command` 自己保存的设置区分大小写，应用时按名字的字节序，结果与调用顺序无关。
 
 **继承的资源：** 在 POSIX 上，用 `inheritedResource` / `inheritedResources` 传入的资源，其描述符必须大于 2，因为子进程的 0 到 2 号描述符由 `Stdio` 设置；调试构建会对此断言。`spawn` 内部创建的描述符，即使父进程关闭了自己的 stdin、stdout 或 stderr，也会被移到 2 号以上。
 
