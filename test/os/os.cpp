@@ -32,7 +32,12 @@ TEST_CASE("get username", "[os]") {
 TEST_CASE("anonymous pipe", "[os]") {
     auto [reader, writer] = zero::os::pipe();
 
-    auto future = std::async([&] { return reader.readAll(); });
+    auto future = std::async(
+        std::launch::async,
+        [&] {
+            return reader.readAll();
+        }
+    );
     const auto input = GENERATE(take(100, randomBytes(1, 102400)));
 
     REQUIRE(writer.writeAll(input));

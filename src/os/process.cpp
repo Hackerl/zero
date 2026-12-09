@@ -1278,11 +1278,14 @@ zero::os::process::Command::output() const {
     if (auto input = std::exchange(child->stdInput(), std::nullopt))
         error::guard(input->close());
 
-    auto future = std::async([&] {
-        return child->stdError()
-                    .transform(&io::IReader::readAll)
-                    .value_or(std::vector<std::byte>{});
-    });
+    auto future = std::async(
+        std::launch::async,
+        [&] {
+            return child->stdError()
+                        .transform(&io::IReader::readAll)
+                        .value_or(std::vector<std::byte>{});
+        }
+    );
 
     auto out = child->stdOutput()
                     .transform(&io::IReader::readAll)

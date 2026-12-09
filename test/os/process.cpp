@@ -582,7 +582,12 @@ TEST_CASE("spawn child process with pseudo console", "[os::process]") {
     REQUIRE(reader);
     REQUIRE(writer);
 
-    auto future = std::async([&] { return reader.readAll(); });
+    auto future = std::async(
+        std::launch::async,
+        [&] {
+            return reader.readAll();
+        }
+    );
     REQUIRE(writer.writeAll(std::as_bytes(std::span{"echo hello\rexit\r"sv})));
 
     child->wait();
@@ -595,7 +600,12 @@ TEST_CASE("spawn child process with pseudo console", "[os::process]") {
     auto &master = pc->master();
     REQUIRE(master);
 
-    auto future = std::async([&] { return master.readAll(); });
+    auto future = std::async(
+        std::launch::async,
+        [&] {
+            return master.readAll();
+        }
+    );
     REQUIRE(master.writeAll(std::as_bytes(std::span{"echo hello\rexit\r"sv})));
 #endif
 

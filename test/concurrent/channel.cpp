@@ -117,9 +117,12 @@ TEST_CASE("channel sender", "[concurrent::channel]") {
                 for (std::size_t i{0}; i < capacity; ++i)
                     zero::error::guard(sender.trySend(element));
 
-                auto future = std::async([&] {
-                    return sender.send(element);
-                });
+                auto future = std::async(
+                    std::launch::async,
+                    [&] {
+                        return sender.send(element);
+                    }
+                );
                 REQUIRE(receiver.receive() == element);
                 REQUIRE(future.get());
             }
@@ -130,9 +133,12 @@ TEST_CASE("channel sender", "[concurrent::channel]") {
                 for (std::size_t i{0}; i < capacity; ++i)
                     zero::error::guard(sender.trySend(element));
 
-                auto future = std::async([&] {
-                    return sender.send(element, 1s);
-                });
+                auto future = std::async(
+                    std::launch::async,
+                    [&] {
+                        return sender.send(element, 1s);
+                    }
+                );
 
                 std::this_thread::sleep_for(10ms);
                 REQUIRE(receiver.receive() == element);
@@ -165,9 +171,12 @@ TEST_CASE("channel sender", "[concurrent::channel]") {
                 for (std::size_t i{0}; i < capacity; ++i)
                     zero::error::guard(sender.trySend(element));
 
-                auto future = std::async([&] {
-                    return sender.sendEx(std::string{element});
-                });
+                auto future = std::async(
+                    std::launch::async,
+                    [&] {
+                        return sender.sendEx(std::string{element});
+                    }
+                );
                 REQUIRE(receiver.receive() == element);
                 REQUIRE(future.get());
             }
@@ -178,9 +187,12 @@ TEST_CASE("channel sender", "[concurrent::channel]") {
                 for (std::size_t i{0}; i < capacity; ++i)
                     zero::error::guard(sender.trySend(element));
 
-                auto future = std::async([&] {
-                    return sender.sendEx(std::string{element}, 1s);
-                });
+                auto future = std::async(
+                    std::launch::async,
+                    [&] {
+                        return sender.sendEx(std::string{element}, 1s);
+                    }
+                );
 
                 std::this_thread::sleep_for(10ms);
                 REQUIRE(receiver.receive() == element);
@@ -304,9 +316,12 @@ TEST_CASE("channel receiver", "[concurrent::channel]") {
             }
 
             SECTION("wait") {
-                auto future = std::async([&] {
-                    return receiver.receive();
-                });
+                auto future = std::async(
+                    std::launch::async,
+                    [&] {
+                        return receiver.receive();
+                    }
+                );
                 REQUIRE(sender.trySend(element));
 
                 SECTION("closed") {
@@ -319,9 +334,12 @@ TEST_CASE("channel receiver", "[concurrent::channel]") {
             SECTION("wait with timeout") {
                 using namespace std::chrono_literals;
 
-                auto future = std::async([&] {
-                    return receiver.receive(10ms);
-                });
+                auto future = std::async(
+                    std::launch::async,
+                    [&] {
+                        return receiver.receive(10ms);
+                    }
+                );
 
                 REQUIRE(sender.trySend(element));
 
@@ -340,9 +358,12 @@ TEST_CASE("channel receiver", "[concurrent::channel]") {
             }
 
             SECTION("before close") {
-                auto future = std::async([&] {
-                    return receiver.receive();
-                });
+                auto future = std::async(
+                    std::launch::async,
+                    [&] {
+                        return receiver.receive();
+                    }
+                );
                 sender.close();
                 REQUIRE_ERROR(future.get(), zero::concurrent::ReceiveError::Disconnected);
             }
@@ -410,6 +431,7 @@ TEST_CASE("channel receiver dropped", "[concurrent::channel]") {
     auto [sender, receiver] = zero::concurrent::channel<std::string>(capacity);
 
     auto future = std::async(
+        std::launch::async,
         [](zero::concurrent::Receiver<std::string> r) {
             return r.receive();
         },
@@ -428,6 +450,7 @@ TEST_CASE("channel sender dropped", "[concurrent::channel]") {
     auto [sender, receiver] = zero::concurrent::channel<std::string>(capacity);
 
     auto future = std::async(
+        std::launch::async,
         [&](zero::concurrent::Sender<std::string> s) {
             return s.trySend(element);
         },
@@ -471,8 +494,8 @@ TEST_CASE("channel concurrency testing", "[concurrent::channel]") {
         }
     };
 
-    std::array producers{std::async(produce), std::async(produce)};
-    std::array consumers{std::async(consume), std::async(consume)};
+    std::array producers{std::async(std::launch::async, produce), std::async(std::launch::async, produce)};
+    std::array consumers{std::async(std::launch::async, consume), std::async(std::launch::async, consume)};
 
     for (auto &future: producers) {
         REQUIRE_NOTHROW(future.get());
