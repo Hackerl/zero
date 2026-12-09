@@ -43,7 +43,10 @@ namespace zero {
         if (!expected)
             return std::unexpected{std::move(expected).error()};
 
-        return *std::move(expected);
+        if (!*expected)
+            return std::nullopt;
+
+        return std::expected<T, E>{*std::move(*expected)};
     }
 
     template<typename T, typename E>
@@ -52,7 +55,10 @@ namespace zero {
         if (!optional)
             return std::nullopt;
 
-        return *std::move(optional);
+        if (!*optional)
+            return std::unexpected{std::move(*optional).error()};
+
+        return std::optional<T>{*std::move(*optional)};
     }
 
     std::tm localTime(std::time_t time);
