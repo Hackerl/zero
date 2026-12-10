@@ -34,6 +34,56 @@ TEST_CASE("network components", "[os::net]") {
     );
 }
 
+TEST_CASE("parse IP address", "[os::net]") {
+    SECTION("IPv4") {
+        REQUIRE(
+            zero::os::net::parseIPv4("192.168.1.10")
+            == zero::os::net::IPv4{std::byte{192}, std::byte{168}, std::byte{1}, std::byte{10}}
+        );
+
+        REQUIRE(zero::os::net::parseIPv4("0.0.0.0") == zero::os::net::UnspecifiedIPv4);
+        REQUIRE(zero::os::net::parseIPv4("127.0.0.1") == zero::os::net::LocalhostIPv4);
+        REQUIRE(zero::os::net::parseIPv4("255.255.255.255") == zero::os::net::BroadcastIPv4);
+    }
+
+    SECTION("invalid IPv4") {
+        REQUIRE_ERROR(zero::os::net::parseIPv4("abc"), zero::os::net::ParseIPError::InvalidAddress);
+        REQUIRE_ERROR(zero::os::net::parseIPv4("1.2.3"), zero::os::net::ParseIPError::InvalidAddress);
+        REQUIRE_ERROR(zero::os::net::parseIPv4("256.0.0.1"), zero::os::net::ParseIPError::InvalidAddress);
+        REQUIRE_ERROR(zero::os::net::parseIPv4("::1"), zero::os::net::ParseIPError::InvalidAddress);
+    }
+
+    SECTION("IPv6") {
+        REQUIRE(zero::os::net::parseIPv6("::") == zero::os::net::UnspecifiedIPv6);
+        REQUIRE(zero::os::net::parseIPv6("::1") == zero::os::net::LocalhostIPv6);
+
+        constexpr zero::os::net::IPv6 ipv6{
+            std::byte{0x20}, std::byte{0x01}, std::byte{0x0d}, std::byte{0xb8},
+            std::byte{0}, std::byte{0}, std::byte{0}, std::byte{0},
+            std::byte{0}, std::byte{0}, std::byte{0xff}, std::byte{0},
+            std::byte{0}, std::byte{0x42}, std::byte{0x83}, std::byte{0x29}
+        };
+
+        REQUIRE(zero::os::net::parseIPv6("2001:db8::ff00:42:8329") == ipv6);
+        REQUIRE(zero::os::net::parseIPv6("2001:DB8::FF00:42:8329") == ipv6);
+        REQUIRE(zero::os::net::parseIPv6("2001:0db8:0:0:0:ff00:42:8329") == ipv6);
+    }
+
+    SECTION("invalid IPv6") {
+        REQUIRE_ERROR(zero::os::net::parseIPv6("g::1"), zero::os::net::ParseIPError::InvalidAddress);
+        REQUIRE_ERROR(zero::os::net::parseIPv6("1::2::3"), zero::os::net::ParseIPError::InvalidAddress);
+        REQUIRE_ERROR(zero::os::net::parseIPv6("12345::1"), zero::os::net::ParseIPError::InvalidAddress);
+        REQUIRE_ERROR(zero::os::net::parseIPv6("127.0.0.1"), zero::os::net::ParseIPError::InvalidAddress);
+    }
+
+    SECTION("IP") {
+        REQUIRE(zero::os::net::parseIP("127.0.0.1") == zero::os::net::IP{zero::os::net::LocalhostIPv4});
+        REQUIRE(zero::os::net::parseIP("::1") == zero::os::net::IP{zero::os::net::LocalhostIPv6});
+        REQUIRE_ERROR(zero::os::net::parseIP(""), zero::os::net::ParseIPError::InvalidAddress);
+        REQUIRE_ERROR(zero::os::net::parseIP("localhost"), zero::os::net::ParseIPError::InvalidAddress);
+    }
+}
+
 #ifndef ZERO_PROCESS_PARTIAL_API
 TEST_CASE("list network interfaces", "[os::net]") {
     const auto interfaces = zero::os::net::interfaces();

@@ -1,12 +1,9 @@
 #ifndef ZERO_OS_NET_H
 #define ZERO_OS_NET_H
 
-#include <map>
 #include <span>
-#include <array>
-#include <ranges>
 #include <fmt/std.h>
-#include <fmt/ranges.h>
+#include <zero/error.h>
 
 namespace zero::os::net {
     using IPv4 = std::array<std::byte, 4>;
@@ -46,6 +43,16 @@ namespace zero::os::net {
 
     std::string stringify(std::span<const std::byte, 4> ip);
     std::string stringify(std::span<const std::byte, 16> ip);
+
+    Z_DEFINE_ERROR_CODE_EX(
+        ParseIPError,
+        "zero::os::net::parseIP",
+        InvalidAddress, "Invalid IP address", std::errc::invalid_argument
+    )
+
+    std::expected<IPv4, std::error_code> parseIPv4(const std::string &str);
+    std::expected<IPv6, std::error_code> parseIPv6(const std::string &str);
+    std::expected<IP, std::error_code> parseIP(const std::string &str);
 
     std::map<std::string, Interface> interfaces();
 }
@@ -104,5 +111,7 @@ struct fmt::formatter<zero::os::net::Interface, Char> {
         );
     }
 };
+
+Z_DECLARE_ERROR_CODE(zero::os::net::ParseIPError)
 
 #endif //ZERO_OS_NET_H

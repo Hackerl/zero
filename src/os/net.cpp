@@ -57,6 +57,53 @@ std::string zero::os::net::stringify(const std::span<const std::byte, 16> ip) {
     return address.data();
 }
 
+std::expected<zero::os::net::IPv4, std::error_code> zero::os::net::parseIPv4(const std::string &str) {
+    IPv4 ipv4{};
+
+    const auto result = inet_pton(AF_INET, str.c_str(), ipv4.data());
+
+    // 0 means the string is not a valid address, -1 means a system error.
+    if (result == 0)
+        return std::unexpected{ParseIPError::InvalidAddress};
+
+    if (result < 0) {
+#ifdef _WIN32
+        return std::unexpected{std::error_code{WSAGetLastError(), std::system_category()}};
+#else
+        return std::unexpected{std::error_code{errno, std::system_category()}};
+#endif
+    }
+
+    return ipv4;
+}
+
+std::expected<zero::os::net::IPv6, std::error_code> zero::os::net::parseIPv6(const std::string &str) {
+    IPv6 ipv6{};
+
+    const auto result = inet_pton(AF_INET6, str.c_str(), ipv6.data());
+
+    // 0 means the string is not a valid address, -1 means a system error.
+    if (result == 0)
+        return std::unexpected{ParseIPError::InvalidAddress};
+
+    if (result < 0) {
+#ifdef _WIN32
+        return std::unexpected{std::error_code{WSAGetLastError(), std::system_category()}};
+#else
+        return std::unexpected{std::error_code{errno, std::system_category()}};
+#endif
+    }
+
+    return ipv6;
+}
+
+std::expected<zero::os::net::IP, std::error_code> zero::os::net::parseIP(const std::string &str) {
+    if (const auto result = parseIPv4(str))
+        return *result;
+
+    return parseIPv6(str);
+}
+
 std::map<std::string, zero::os::net::Interface> zero::os::net::interfaces() {
 #ifdef _WIN32
     ULONG size{10240};
@@ -287,3 +334,5 @@ std::map<std::string, zero::os::net::Interface> zero::os::net::interfaces() {
 #error "unsupported platform"
 #endif
 }
+
+Z_DEFINE_ERROR_CATEGORY_INSTANCE(zero::os::net::ParseIPError)
