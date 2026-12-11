@@ -11,7 +11,7 @@ namespace zero::concurrent {
     template<typename T>
     struct ChannelCore {
         struct Context {
-            bool waiting{};
+            bool waiting{false};
             std::condition_variable cv;
             std::atomic<std::size_t> refCount;
         };
