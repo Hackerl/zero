@@ -4,7 +4,6 @@
 #define CATCH_CONFIG_ENABLE_ALL_STRINGMAKERS
 
 #include <random>
-#include <fmt/std.h>
 #include <zero/formatter.h>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators_all.hpp>
