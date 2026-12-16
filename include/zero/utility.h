@@ -17,9 +17,19 @@ namespace zero {
     template<typename T, typename E1, typename E2>
         requires std::convertible_to<E1, E2>
     std::expected<T, E2> flatten(std::expected<std::expected<T, E1>, E2> expected) {
-        return std::move(expected).and_then([](std::expected<T, E1> &&result) -> std::expected<T, E2> {
-            return result;
-        });
+        if (!expected)
+            return std::unexpected{std::move(expected).error()};
+
+        // Unpack the inner expected rather than converting expected<T, E1> to expected<T, E2>. When T is constructible
+        // from expected<T, E1> (std::any, for example), the converting constructor is disabled and the conversion would
+        // store the whole inner expected, error included, as the value.
+        if (!*expected)
+            return std::unexpected<E2>{std::move(*expected).error()};
+
+        if constexpr (std::is_void_v<T>)
+            return {};
+        else
+            return *std::move(*expected);
     }
 
     template<typename U, typename T, typename E>
