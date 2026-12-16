@@ -110,6 +110,10 @@ std::map<std::string, std::string> zero::env::list() {
 #else
     std::map<std::string, std::string> envs;
 
+    // clearenv() sets environ to NULL on glibc and musl.
+    if (!environ)
+        return envs;
+
     for (const auto *ptr = environ; *ptr; ++ptr) {
         auto tokens = strings::split(*ptr, "=", 1);
 
