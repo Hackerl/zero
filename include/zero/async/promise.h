@@ -46,7 +46,9 @@ namespace zero::async::promise {
 
             executor->post(
                 [
-                    callback = std::move(callback),
+                    // Moving a std::function may leave its target in the source (libc++ does when the target is stored
+                    // inline), which would keep the captures alive until the Core is destroyed. Leave it empty.
+                    callback = std::exchange(callback, nullptr),
                     result = std::make_shared<std::expected<T, E>>(*std::exchange(result, std::nullopt))
                 ] {
                     callback(std::move(*result));
