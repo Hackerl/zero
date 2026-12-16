@@ -999,10 +999,20 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
                     return setpgid(0, *mProcessGroup);
                 }));
 
-            if (mGroups)
+            if (mGroups) {
                 guard(unix::expected([&] {
                     return setgroups(static_cast<int>(mGroups->size()), mGroups->data());
                 }));
+            }
+            else if (mUID) {
+                // setuid leaves the supplementary groups untouched, so a child of root would stay in group 0 and any
+                // other privileged group. Clear them unless the caller chose them. Without CAP_SETGID setgroups fails
+                // with EPERM, and then the process has no privileged groups to drop, so ignore that.
+                if (auto result = unix::expected([] {
+                    return setgroups(0, nullptr);
+                }); !result && result.error() != std::errc::operation_not_permitted)
+                    guard(std::move(result));
+            }
 
             if (mGID)
                 guard(unix::expected([&] {

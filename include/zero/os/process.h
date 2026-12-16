@@ -348,6 +348,8 @@ namespace zero::os::process {
             return std::forward<Self>(self);
         }
 
+        // Unless groups() is also set, the child's supplementary groups are cleared before the uid is changed, so a child
+        // of root does not keep group 0. Without the privilege to change them they are left as they are.
         template<meta::Mutable Self>
         Self &&uid(this Self &&self, const uid_t uid) {
             self.mUID = uid;

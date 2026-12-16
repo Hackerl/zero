@@ -127,6 +127,8 @@ if (child) {
 
 **仅 POSIX：** `setSID()`、`arg0(name)`、`processGroup(pgid)`、`uid(uid)`、`gid(gid)`、`groups(gids)`、`preExec(f)`。
 
+**降权：** 只设置 `uid(uid)` 而没有设置 `groups(gids)` 时，子进程的附加组会被清空，root 的子进程不会留在组 0 里。要给子进程指定附加组，就调用 `groups(gids)`。没有修改附加组的权限（`CAP_SETGID`）时，附加组保持不变。
+
 **`preExec` 回调：** 它在子进程里、`fork` 之后 `exec` 之前运行。多线程程序中，子进程只能调用 async-signal-safe 函数，所以回调不能分配内存，也不能加锁。回调不能抛异常。出错时返回 category 为 `std::system_category()` 的错误，`spawn` 会把它返回给调用方。异常会在子进程里沿栈展开出 `spawn`，子进程随后把调用方的代码当作第二个父进程继续运行，而父进程看到的是 `exec` 成功。
 
 **仅 Windows：** `creationFlags(DWORD)`、`showWindow(WORD)`、`rawAttribute(attr, value, size)`、`rawArgs(string)`。
