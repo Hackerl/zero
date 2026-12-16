@@ -1,6 +1,7 @@
 #ifndef ZERO_ATOMIC_CIRCULAR_BUFFER_H
 #define ZERO_ATOMIC_CIRCULAR_BUFFER_H
 
+#include <thread>
 #include <limits>
 #include <cstddef>
 #include <atomic>
@@ -40,9 +41,13 @@ namespace zero::atomic {
 
             index %= mCapacity;
 
+            // The slot is still being taken by a consumer of the previous lap. Yield so that, when there are more
+            // threads than cores, the thread we are waiting on can run.
             while (true) {
                 if (auto expected = State::Idle; mState[index].compare_exchange_weak(expected, State::Putting))
                     return index;
+
+                std::this_thread::yield();
             }
         }
 
@@ -61,9 +66,12 @@ namespace zero::atomic {
 
             index %= mCapacity;
 
+            // The producer that reserved this slot has not committed yet. Yield for the same reason as in reserve().
             while (true) {
                 if (auto expected = State::Valid; mState[index].compare_exchange_weak(expected, State::Taking))
                     return index;
+
+                std::this_thread::yield();
             }
         }
 
