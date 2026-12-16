@@ -22,7 +22,7 @@ zero::os::linux::procfs::process::Process::Process(Resource resource, const pid_
 std::expected<std::string, std::error_code>
 zero::os::linux::procfs::process::Process::readFile(const char *filename) const {
     const auto resource = unix::expected([&] {
-        return openat(*mResource, filename, O_RDONLY);
+        return openat(*mResource, filename, O_RDONLY | O_CLOEXEC);
     }).transform([](const auto &fd) {
         return Resource{fd};
     });

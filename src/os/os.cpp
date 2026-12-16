@@ -11,6 +11,7 @@
 #include <pwd.h>
 #include <memory>
 #include <climits>
+#include <fcntl.h>
 #include <unistd.h>
 #include <zero/os/unix/error.h>
 #elifdef __APPLE__
@@ -150,11 +151,25 @@ zero::os::pipe() {
 #else
     std::array<int, 2> fds{};
 
+#ifdef __APPLE__
+    // macOS has no pipe2, so another thread that forks between pipe and fcntl may still inherit the descriptors.
     error::guard(unix::expected([&] {
         return ::pipe(fds.data());
     }));
 
+    IOResource reader{fds[0]}, writer{fds[1]};
+
+    reader.setInheritable(false);
+    writer.setInheritable(false);
+
+    return std::pair{std::move(reader), std::move(writer)};
+#else
+    error::guard(unix::expected([&] {
+        return pipe2(fds.data(), O_CLOEXEC);
+    }));
+
     return std::pair{IOResource{fds[0]}, IOResource{fds[1]}};
+#endif
 #endif
 }
 

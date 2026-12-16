@@ -308,7 +308,7 @@ std::map<std::string, zero::os::net::Interface> zero::os::net::interfaces() {
 #ifdef __ANDROID__
     Resource resource{
         error::guard(unix::expected([&] {
-            return socket(AF_INET, SOCK_DGRAM, IPPROTO_IP);
+            return socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, IPPROTO_IP);
         }))
     };
 

@@ -23,6 +23,8 @@ auto [reader, writer] = zero::os::pipe(); // throws on failure
 
 On Windows, the pipe uses named pipes with overlapped I/O support.
 
+**Inheritance:** descriptors and handles that zero creates are not inheritable (`FD_CLOEXEC` on POSIX), including both ends of `pipe()` and the result of `duplicate()`. To pass one to a child process, call `setInheritable(true)` or `duplicate(true)` and give it to `Command::inheritedResource`. The standard streams set with `Command::Stdio` need nothing: `spawn` hands the child its own copy. Files opened through `std::fstream`, which `filesystem::read`, `filesystem::write` and the log `FileSink` use, are an exception, since the standard library cannot open them close-on-exec.
+
 ---
 
 ## Resource / IOResource (`resource.h`)

@@ -23,6 +23,8 @@ auto [reader, writer] = zero::os::pipe(); // 失败时抛异常
 
 在 Windows 上，管道使用命名管道以支持重叠 I/O。
 
+**继承：** zero 创建的描述符和句柄默认不可继承（POSIX 上设置 `FD_CLOEXEC`），包括 `pipe()` 的两端和 `duplicate()` 的结果。要传给子进程，先调用 `setInheritable(true)` 或 `duplicate(true)`，再交给 `Command::inheritedResource`。通过 `Command::Stdio` 设置的标准流不需要处理，`spawn` 会给子进程单独的副本。例外是通过 `std::fstream` 打开的文件，标准库无法以 close-on-exec 方式打开它们，`filesystem::read`、`filesystem::write` 和日志的 `FileSink` 都用到了它。
+
 ---
 
 ## Resource / IOResource (`resource.h`)

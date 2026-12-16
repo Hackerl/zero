@@ -143,7 +143,7 @@ namespace {
 
         return zero::os::IOResource{
             zero::error::guard(zero::os::unix::expected([&] {
-                return fcntl(resource.fd(), F_DUPFD, STDERR_FILENO + 1);
+                return fcntl(resource.fd(), F_DUPFD_CLOEXEC, STDERR_FILENO + 1);
             }))
         };
     }
@@ -446,6 +446,11 @@ zero::os::process::PseudoConsole::make(const short rows, const short columns) {
     }));
 
     PseudoConsole pc{IOResource{master}, IOResource{slave}};
+
+    // openpty cannot set FD_CLOEXEC, so another thread that forks before this may still inherit the descriptors.
+    pc.mMaster.setInheritable(false);
+    pc.mSlave.setInheritable(false);
+
     pc.resize(rows, columns);
 
     return pc;
@@ -478,9 +483,9 @@ zero::os::process::PseudoConsole::spawn(Command command) {
                      }));
                      return {};
                  })
-                 .stdInput(Command::Stdio::from(mSlave.duplicate(true)))
-                 .stdOutput(Command::Stdio::from(mSlave.duplicate(true)))
-                 .stdError(Command::Stdio::from(mSlave.duplicate(true)))
+                 .stdInput(Command::Stdio::from(mSlave.duplicate()))
+                 .stdOutput(Command::Stdio::from(mSlave.duplicate()))
+                 .stdError(Command::Stdio::from(mSlave.duplicate()))
                  .spawn();
     Z_EXPECT(child);
 
@@ -642,11 +647,12 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
         if (std::holds_alternative<Stdio::Piped>(stdio.mCore)) {
             auto [reader, writer] = pipe();
 
-            reader.setInheritable(true);
-            writer.setInheritable(true);
-
             resources[i * 2] = std::move(reader);
             resources[i * 2 + 1] = std::move(writer);
+
+            // Only the child's end is passed to it. Keep the parent's end non-inheritable, so that a process created
+            // by another thread without a handle list does not get it.
+            resources[indexMapping[i]]->setInheritable(true);
             continue;
         }
 
@@ -847,7 +853,9 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
     std::array<std::optional<IOResource>, 6> resources{};
 
     constexpr std::array indexMapping{StdinR, StdoutW, StderrW};
-    constexpr std::array flagMapping{O_RDONLY, O_WRONLY, O_WRONLY};
+    // Every descriptor made here is close-on-exec. The child's end reaches fd 0 to 2 through dup2, which clears the
+    // flag on the copy, and the rest are closed by exec even above the range the child scans.
+    constexpr std::array flagMapping{O_RDONLY | O_CLOEXEC, O_WRONLY | O_CLOEXEC, O_WRONLY | O_CLOEXEC};
 
     for (int i{0}; i < 3; ++i) {
         const auto &stdio = mStdioTypes[i] ? *mStdioTypes[i] : defaultStdio[i];
@@ -864,7 +872,7 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
         }
 
         if (const auto *resource = std::get_if<IOResource>(&stdio.mCore)) {
-            resources[indexMapping[i]] = resource->duplicate(true);
+            resources[indexMapping[i]] = resource->duplicate();
             continue;
         }
 
@@ -945,9 +953,10 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
     if (mSetSID || mGroups || mPreExec || mUID || mGID) {
         auto [reader, writer] = pipe();
 
+        // Both ends are close-on-exec, which the error reporting relies on: a successful exec closes the writer, and
+        // the parent reads EOF.
         reader = moveAboveStdio(std::move(reader));
         writer = moveAboveStdio(std::move(writer));
-        writer.setInheritable(false);
 
         pid = error::guard(unix::expected(fork));
 

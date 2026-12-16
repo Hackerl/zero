@@ -103,16 +103,12 @@ zero::os::Resource zero::os::Resource::duplicate(const bool inheritable) const {
 
     return Resource{handle};
 #else
-    Resource resource{
-        error::guard(unix::expected([this] {
-            return dup(mNative);
+    // F_DUPFD_CLOEXEC sets the flag atomically, so another thread that forks meanwhile cannot inherit the copy.
+    return Resource{
+        error::guard(unix::expected([&] {
+            return fcntl(mNative, inheritable ? F_DUPFD : F_DUPFD_CLOEXEC, 0);
         }))
     };
-
-    if (!inheritable)
-        resource.setInheritable(false);
-
-    return resource;
 #endif
 }
 
