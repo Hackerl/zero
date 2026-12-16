@@ -1008,10 +1008,14 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
                 // setuid leaves the supplementary groups untouched, so a child of root would stay in group 0 and any
                 // other privileged group. Clear them unless the caller chose them. Without CAP_SETGID setgroups fails
                 // with EPERM, and then the process has no privileged groups to drop, so ignore that.
-                if (auto result = unix::expected([] {
+                guard(unix::expected([] {
                     return setgroups(0, nullptr);
-                }); !result && result.error() != std::errc::operation_not_permitted)
-                    guard(std::move(result));
+                }).or_else([](const auto &ec) -> std::expected<int, std::error_code> {
+                    if (ec != std::errc::operation_not_permitted)
+                        return std::unexpected{ec};
+
+                    return {};
+                }));
             }
 
             if (mGID)
