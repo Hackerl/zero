@@ -83,12 +83,26 @@ namespace zero::atomic {
             return mCapacity;
         }
 
+        // Head must be loaded before tail. Head never passes tail, so if tail still equals the loaded head, the
+        // buffer was empty when head was loaded. Loading tail first lets other consumers move head up to it while
+        // producers add new elements, so a non-empty buffer is reported as empty.
         [[nodiscard]] bool empty() const {
-            return mHead == mTail;
+            const auto head = mHead.load();
+            return head == mTail;
         }
 
+        // Tail and head are loaded separately, and other threads can move both between the two loads, which makes a
+        // nearly empty buffer look full. Reloading tail and retrying until it is unchanged gives a consistent pair.
         [[nodiscard]] bool full() const {
-            return (mTail + 1) % mCapacity == mHead % mCapacity;
+            std::size_t tail, head;
+
+            do {
+                tail = mTail;
+                head = mHead;
+            }
+            while (mTail != tail);
+
+            return (tail + 1) % mCapacity == head % mCapacity;
         }
 
     private:
