@@ -87,7 +87,8 @@ std::vector<std::string> zero::strings::split(const std::string_view str, int li
             })
         );
 
-        if (!--limit) {
+        // A limit of 0 or less means no limit: do not decrement it, or it would overflow after 2^31 tokens.
+        if (limit > 0 && --limit == 0) {
             if (prev == str.end())
                 break;
 
@@ -120,7 +121,8 @@ std::vector<std::string> zero::strings::split(const std::string_view str, const 
         tokens.emplace_back(str.substr(prev, pos - prev));
         prev = pos + delimiter.length();
 
-        if (!--limit) {
+        // A limit of 0 or less means no limit: do not decrement it, or it would overflow after 2^31 tokens.
+        if (limit > 0 && --limit == 0) {
             tokens.emplace_back(str.substr(prev));
             break;
         }
