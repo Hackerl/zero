@@ -254,8 +254,7 @@ zero::os::macos::process::Process::memory() const {
 
     return MemoryStat{
         .rss = info.pti_resident_size,
-        .vms = info.pti_virtual_size,
-        .swap = static_cast<std::uint64_t>(info.pti_pageins)
+        .vms = info.pti_virtual_size
     };
 }
 

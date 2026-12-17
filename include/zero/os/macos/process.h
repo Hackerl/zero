@@ -15,7 +15,6 @@ namespace zero::os::macos::process {
     struct MemoryStat {
         std::uint64_t rss;
         std::uint64_t vms;
-        std::uint64_t swap;
     };
 
     struct IOStat {
