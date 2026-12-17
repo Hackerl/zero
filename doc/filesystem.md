@@ -67,8 +67,8 @@ if (dir) {
     }
 }
 
-// Recursive
-auto walk = zero::filesystem::walkDirectory("/tmp");
+// Recursive; /tmp usually holds directories other users cannot read, so skip them
+auto walk = zero::filesystem::walkDirectory("/tmp", std::filesystem::directory_options::skip_permission_denied);
 ```
 
 `readDirectory` and `walkDirectory` accept optional `std::filesystem::directory_options`.
@@ -118,6 +118,7 @@ These three functions diverge from their `std::filesystem` counterparts on edge 
 ## Notes
 
 - `readDirectory` and `walkDirectory` return a `NoExcept<T>` iterator. Call `.next()` repeatedly; it returns `expected<optional<DirectoryEntry>>`. A `nullopt` optional signals end-of-directory.
+- An error from `.next()` usually ends the iteration: the standard iterator becomes the end iterator, so the following call returns `nullopt`, and the rest of the tree is not visited. With libc++ and libstdc++, `walkDirectory` stops this way at the first subdirectory it cannot open, and other standard libraries may behave differently. Pass `std::filesystem::directory_options::skip_permission_denied` to skip directories that cannot be opened for lack of permission; other errors, such as a symlink loop, still end the walk.
 - On Windows, path strings are UTF-8 encoded and converted to wide strings internally before being passed to the OS.
 - All predicates (`isDirectory`, `isRegularFile`, `isSymlink`, etc.) are also available as free functions wrapping their `std::filesystem` equivalents.
 - `write` also reports errors from flushing the file to the OS (e.g. `ENOSPC`), not only errors from the write itself.

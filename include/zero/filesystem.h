@@ -192,6 +192,9 @@ namespace zero::filesystem {
     std::expected<NoExcept<std::filesystem::directory_iterator>, std::error_code>
     readDirectory(const std::filesystem::path &path, std::filesystem::directory_options options);
 
+    // An error from next() usually ends the walk: the standard iterator becomes the end iterator, so the next call
+    // returns nullopt. With libc++ and libstdc++ this happens at the first subdirectory that cannot be opened, other
+    // standard libraries may differ. Pass directory_options::skip_permission_denied to skip unreadable directories.
     std::expected<NoExcept<std::filesystem::recursive_directory_iterator>, std::error_code>
     walkDirectory(const std::filesystem::path &path);
 

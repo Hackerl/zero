@@ -67,8 +67,8 @@ if (dir) {
     }
 }
 
-// 递归遍历
-auto walk = zero::filesystem::walkDirectory("/tmp");
+// 递归遍历；/tmp 下通常有其他用户无法读取的目录，跳过它们
+auto walk = zero::filesystem::walkDirectory("/tmp", std::filesystem::directory_options::skip_permission_denied);
 ```
 
 `readDirectory` 和 `walkDirectory` 可接受可选的 `std::filesystem::directory_options`。
@@ -118,6 +118,7 @@ zero::filesystem::readSymlink(path)          // expected<path, error_code>
 ## 注意事项
 
 - `readDirectory` 和 `walkDirectory` 返回 `NoExcept<T>` 迭代器。反复调用 `.next()` 即可；它返回 `expected<optional<DirectoryEntry>>`，`nullopt` 的 optional 表示目录遍历结束。
+- `.next()` 返回错误后，遍历通常就结束了：标准库的迭代器变成结束迭代器，下一次调用返回 `nullopt`，余下的目录不会再被访问。在 libc++ 和 libstdc++ 上，`walkDirectory` 遇到第一个无法打开的子目录就会这样结束，其他标准库的行为可能不同。传入 `std::filesystem::directory_options::skip_permission_denied` 可以跳过因权限不足无法打开的目录；其他错误（例如符号链接循环）仍会结束遍历。
 - 在 Windows 上，路径字符串以 UTF-8 编码，在传递给 OS 前会内部转换为宽字符。
 - 所有谓词（`isDirectory`、`isRegularFile`、`isSymlink` 等）也提供自由函数形式，封装了对应的 `std::filesystem` 函数。
 - `write` 也会报告把文件刷写到操作系统时的错误（如 `ENOSPC`），而不只是写入本身的错误。
