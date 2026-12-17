@@ -18,6 +18,9 @@ constexpr auto EnvironmentOffset = 0x48;
 constexpr auto EnvironmentSizeOffset = 0x0290;
 #endif
 
+// An upper bound for EnvironmentSize, far above the size of a real environment block.
+constexpr auto MaxEnvironmentSize = 32 * 1024 * 1024;
+
 namespace {
     const auto queryInformationProcess = reinterpret_cast<decltype(&NtQueryInformationProcess)>(
         GetProcAddress(GetModuleHandleA("ntdll"), "NtQueryInformationProcess")
@@ -127,6 +130,13 @@ std::expected<std::filesystem::path, std::error_code> zero::os::windows::process
             "Malformed process parameters: current directory UNICODE_STRING is empty or null"
         };
 
+    // Length is in bytes, and UTF-16 always has an even number of them. An odd one comes from a forged or corrupted
+    // PEB, and would leave the last WCHAR of the buffer half written and the string unterminated.
+    if (str.Length % sizeof(WCHAR) != 0)
+        throw error::StacktraceError<std::runtime_error>{
+            fmt::format("Malformed process parameters: odd current directory length {}", str.Length)
+        };
+
     const auto buffer = std::make_unique<WCHAR[]>(str.Length / sizeof(WCHAR) + 1);
 
     Z_EXPECT(expected([&] {
@@ -172,6 +182,13 @@ std::expected<std::vector<std::string>, std::error_code> zero::os::windows::proc
     if (!str.Buffer || str.Length == 0)
         throw error::StacktraceError<std::runtime_error>{
             "Malformed process parameters: command line UNICODE_STRING is empty or null"
+        };
+
+    // Length is in bytes, and UTF-16 always has an even number of them. An odd one comes from a forged or corrupted
+    // PEB, and would leave the last WCHAR of the buffer half written and the string unterminated.
+    if (str.Length % sizeof(WCHAR) != 0)
+        throw error::StacktraceError<std::runtime_error>{
+            fmt::format("Malformed process parameters: odd command line length {}", str.Length)
         };
 
     const auto buffer = std::make_unique<WCHAR[]>(str.Length / sizeof(WCHAR) + 1);
@@ -232,6 +249,13 @@ std::expected<std::map<std::string, std::string>, std::error_code> zero::os::win
             nullptr
         );
     }));
+
+    // EnvironmentSize comes from the target's memory and can hold any value. The block is UTF-16, so an odd size would
+    // overflow a buffer of size / 2 WCHARs, and a huge one would make the allocation throw.
+    if (size % sizeof(WCHAR) != 0 || size > MaxEnvironmentSize)
+        throw error::StacktraceError<std::runtime_error>{
+            fmt::format("Malformed process parameters: invalid environment block size {}", size)
+        };
 
     const auto buffer = std::make_unique<WCHAR[]>(size / sizeof(WCHAR));
 
