@@ -663,12 +663,15 @@ const std::filesystem::path &zero::filesystem::DirectoryEntry::path() const {
 
 std::expected<bool, std::error_code> zero::filesystem::DirectoryEntry::exists() const {
     std::error_code ec;
-    const auto result = mEntry.exists(ec);
+    const auto status = mEntry.status(ec);
 
-    if (ec)
+    // status reports a missing target as file_type::not_found but still sets ec, and unlike the free exists(path, ec),
+    // the member exists(ec) does not clear it. Treat ec as an error only when the status is unknown, as exists(path, ec)
+    // does.
+    if (ec && !std::filesystem::status_known(status))
         return std::unexpected{ec};
 
-    return result;
+    return std::filesystem::exists(status);
 }
 
 std::expected<bool, std::error_code> zero::filesystem::DirectoryEntry::isBlockFile() const {
