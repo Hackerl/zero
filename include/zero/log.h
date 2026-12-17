@@ -82,7 +82,8 @@ namespace zero::log {
             std::optional<std::string> name;
             std::vector<std::string> tags;
             std::chrono::milliseconds flushInterval{};
-            std::chrono::system_clock::time_point flushDeadline;
+            // steady_clock, so that a wall clock set back does not postpone flushing by the same amount.
+            std::chrono::steady_clock::time_point flushDeadline;
         };
 
     public:

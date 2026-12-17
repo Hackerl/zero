@@ -134,7 +134,7 @@ void zero::log::Logger::consume() {
             {
                 const std::lock_guard guard{mMutex};
 
-                const auto now = std::chrono::system_clock::now();
+                const auto now = std::chrono::steady_clock::now();
                 auto it = mConfigs.begin();
 
                 while (it != mConfigs.end()) {
@@ -171,7 +171,7 @@ void zero::log::Logger::consume() {
 
         const std::lock_guard guard{mMutex};
 
-        const auto now = std::chrono::system_clock::now();
+        const auto now = std::chrono::steady_clock::now();
         auto it = mConfigs.begin();
 
         while (it != mConfigs.end()) {
@@ -303,7 +303,7 @@ void zero::log::Logger::add(
         std::move(name),
         std::move(tags),
         interval,
-        std::chrono::system_clock::now() + interval
+        std::chrono::steady_clock::now() + interval
     );
 
     refreshMaxLogLevel();
@@ -349,7 +349,7 @@ void zero::log::Logger::setFlushInterval(const std::string_view name, const std:
         throw std::runtime_error{fmt::format("Sink '{}' not found", name)};
 
     it->flushInterval = interval;
-    it->flushDeadline = std::chrono::system_clock::now() + interval;
+    it->flushDeadline = std::chrono::steady_clock::now() + interval;
 }
 
 void zero::log::Logger::log(
