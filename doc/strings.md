@@ -97,4 +97,5 @@ auto all = zero::env::list();                           // map<string, string>
 - `split` with a delimiter keeps empty tokens between consecutive delimiters (`split("a::b", ":")` gives `["a", "", "b"]`). Without a delimiter it splits on runs of whitespace and skips empty tokens.
 - `toNumber` uses `std::from_chars` internally and is locale-independent. It requires the whole string to be a number (`"12abc"` fails). `toNumberPrefix` parses the longest valid numeric prefix and ignores the rest.
 - `encode`/`decode` require iconv; on non-Windows platforms iconv is available via system libraries.
+- The result depends on the iconv implementation. When the target encoding cannot represent a character, glibc and libiconv (used on Windows) fail with `EILSEQ`, while musl writes `*` in its place and succeeds. Which encodings are available, and how `"UTF-16"` chooses byte order and a BOM, also differ.
 - `env::get` returns `std::nullopt` only when the variable is not set. A variable set to an empty string gives `""`, on Windows too. `env::list()` skips entries without a name.
