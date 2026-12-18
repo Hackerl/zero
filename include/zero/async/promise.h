@@ -371,6 +371,7 @@ namespace zero::async::promise {
             return std::move(*mCore->result);
         }
 
+        // The timeout has the limits of atomic::Event::wait: greater than 0 and at most about 71 minutes.
         [[nodiscard]] std::expected<void, std::error_code>
         wait(const std::optional<std::chrono::milliseconds> timeout = std::nullopt) const {
             assert(mCore);
