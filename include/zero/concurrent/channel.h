@@ -11,7 +11,10 @@ namespace zero::concurrent {
     template<typename T>
     struct ChannelCore {
         struct Context {
-            bool waiting{false};
+            // Set under the mutex by a thread about to wait, cleared under the mutex by the thread that notifies. It is
+            // read outside the mutex too, so that a successful operation with nobody waiting skips the lock. Its own
+            // cache line keeps that read off the line the buffer's head and tail live on.
+            alignas(64) std::atomic<bool> waiting{false};
             std::condition_variable cv;
             std::atomic<std::size_t> refCount;
         };
@@ -21,11 +24,20 @@ namespace zero::concurrent {
 
         std::mutex mutex;
         std::atomic<bool> closed;
-        atomic::CircularBuffer<T> buffer;
+        alignas(64) atomic::CircularBuffer<T> buffer;
         Context sender;
         Context receiver;
 
+        // No wakeup is lost although waiting is read without the mutex. The notifier changes the buffer (a CAS on head
+        // or tail) and then loads waiting; a waiter stores waiting = true and then reloads head and tail to check the
+        // buffer again before it sleeps. All four are seq_cst, so at least one side sees the other: either the waiter
+        // sees the change and does not sleep, or the notifier sees true and takes the mutex, which the waiter holds
+        // until it is inside wait. This relies on the buffer's CAS and loads staying seq_cst, and on waiting = true
+        // being stored before that check.
         void notifySender() {
+            if (!sender.waiting)
+                return;
+
             {
                 const std::lock_guard guard{mutex};
 
@@ -39,6 +51,9 @@ namespace zero::concurrent {
         }
 
         void notifyReceiver() {
+            if (!receiver.waiting)
+                return;
+
             {
                 const std::lock_guard guard{mutex};
 
@@ -169,10 +184,11 @@ namespace zero::concurrent {
                 if (mCore->closed)
                     return std::unexpected{SendError::Disconnected};
 
+                // Publish before checking again, see ChannelCore.
+                mCore->sender.waiting = true;
+
                 if (!mCore->buffer.full())
                     continue;
-
-                mCore->sender.waiting = true;
 
                 if (!timeout) {
                     mCore->sender.cv.wait(lock);
@@ -204,10 +220,11 @@ namespace zero::concurrent {
                 if (mCore->closed)
                     return std::unexpected{std::pair{std::move(element), SendError::Disconnected}};
 
+                // Publish before checking again, see ChannelCore.
+                mCore->sender.waiting = true;
+
                 if (!mCore->buffer.full())
                     continue;
-
-                mCore->sender.waiting = true;
 
                 if (!timeout) {
                     mCore->sender.cv.wait(lock);
@@ -331,13 +348,14 @@ namespace zero::concurrent {
 
                 std::unique_lock lock{mCore->mutex};
 
+                // Publish before checking again, see ChannelCore.
+                mCore->receiver.waiting = true;
+
                 if (!mCore->buffer.empty())
                     continue;
 
                 if (mCore->closed)
                     return std::unexpected{ReceiveError::Disconnected};
-
-                mCore->receiver.waiting = true;
 
                 if (!timeout) {
                     mCore->receiver.cv.wait(lock);
