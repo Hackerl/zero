@@ -184,7 +184,7 @@ namespace zero::os::process {
 
     // On POSIX, an executable script without a "#!" line is not guaranteed to run. When setSID, uid, gid, groups or
     // preExec is set, spawn forks and calls execvp, which on glibc falls back to running the script with /bin/sh.
-    // Otherwise it calls posix_spawnp, which does not, and on musl neither does. Both then fail with ENOEXEC. Give the
+    // Otherwise, it calls posix_spawnp, which does not, and on musl neither does. Both then fail with ENOEXEC. Give the
     // script a "#!" line or run it through Command{"/bin/sh"}.arg(path).
     class Command {
     public:
