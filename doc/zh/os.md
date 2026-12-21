@@ -21,7 +21,7 @@ auto user = zero::os::username();          // expected<string, error_code>
 auto [reader, writer] = zero::os::pipe(); // 失败时抛异常
 ```
 
-在 Windows 上，管道使用命名管道以支持重叠 I/O。
+在 Windows 上，管道使用命名管道实现，以便某一端可以是重叠（overlapped）的。`pipe()` 的两端都是同步的；`pipe(readerOverlapped, writerOverlapped)` 让指定的一端为重叠句柄，用于交给 libuv 等异步运行时。`IOResource` 读写时不传 `OVERLAPPED` 结构，不要用它读写重叠的一端。这个重载只在 Windows 上提供。
 
 **继承：** zero 创建的描述符和句柄默认不可继承（POSIX 上设置 `FD_CLOEXEC`），包括 `pipe()` 的两端和 `duplicate()` 的结果。要传给子进程，先调用 `setInheritable(true)` 或 `duplicate(true)`，再交给 `Command::inheritedResource`。通过 `Command::Stdio` 设置的标准流不需要处理，`spawn` 会给子进程单独的副本。例外是通过 `std::fstream` 打开的文件，标准库无法以 close-on-exec 方式打开它们，`filesystem::read`、`filesystem::write` 和日志的 `FileSink` 都用到了它。
 
@@ -125,7 +125,9 @@ if (child) {
 }
 ```
 
-`Stdio` 工厂方法：`null()`、`inherit()`、`piped()`、`from(IOResource)`。
+`Stdio` 工厂方法：`null()`、`inherit()`、`piped()`、`piped(parentOverlapped, childOverlapped)`、`from(IOResource)`。
+
+在 Windows 上，`piped()` 的两端都是同步的。`piped(parentOverlapped, childOverlapped)` 分别指定父进程一端和子进程一端是否为重叠句柄。只有子进程用重叠 I/O 读写标准流时，才让子进程一端为重叠句柄。这个重载只在 Windows 上提供。
 
 **仅 POSIX：** `setSID()`、`arg0(name)`、`processGroup(pgid)`、`uid(uid)`、`gid(gid)`、`groups(gids)`、`preExec(f)`。
 
@@ -155,6 +157,8 @@ if (pty) {
     auto &master = pty->master(); // 用于读写 PTY 的 IOResource
 }
 ```
+
+在 Windows 上，`make(rows, cols, true)` 让 `master()` 的两端都是重叠句柄，用于交给 libuv 等异步运行时，默认是同步的。交给伪终端的两端始终是同步的，这是 `CreatePseudoConsole` 的要求。
 
 `spawn` 会接管子进程的标准流，把三个都重定向到伪终端。在 POSIX 上，它还会安装自己的 `preExec`，让伪终端成为控制终端。传入的 `Command` 不能设置 `stdInput`、`stdOutput`、`stdError`，在 POSIX 上也不能设置 `preExec`：这些设置会被覆盖，调试构建会对此断言。
 

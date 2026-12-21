@@ -21,7 +21,7 @@ auto user = zero::os::username();          // expected<string, error_code>
 auto [reader, writer] = zero::os::pipe(); // throws on failure
 ```
 
-On Windows, the pipe uses named pipes with overlapped I/O support.
+On Windows, the pipe uses named pipes so that an end can be overlapped. `pipe()` makes both ends synchronous; `pipe(readerOverlapped, writerOverlapped)` makes the chosen ends overlapped, for handing them to an asynchronous runtime such as libuv. `IOResource` reads and writes without an `OVERLAPPED` structure, so do not use it on an overlapped end. This overload exists only on Windows.
 
 **Inheritance:** descriptors and handles that zero creates are not inheritable (`FD_CLOEXEC` on POSIX), including both ends of `pipe()` and the result of `duplicate()`. To pass one to a child process, call `setInheritable(true)` or `duplicate(true)` and give it to `Command::inheritedResource`. The standard streams set with `Command::Stdio` need nothing: `spawn` hands the child its own copy. Files opened through `std::fstream`, which `filesystem::read`, `filesystem::write` and the log `FileSink` use, are an exception, since the standard library cannot open them close-on-exec.
 
@@ -125,7 +125,9 @@ if (child) {
 }
 ```
 
-`Stdio` factory methods: `null()`, `inherit()`, `piped()`, `from(IOResource)`.
+`Stdio` factory methods: `null()`, `inherit()`, `piped()`, `piped(parentOverlapped, childOverlapped)`, `from(IOResource)`.
+
+On Windows, `piped()` makes both ends of the pipe synchronous. `piped(parentOverlapped, childOverlapped)` chooses whether the parent's end and the child's end are overlapped. Ask for an overlapped child end only when the child reads its stdio with overlapped I/O. This overload exists only on Windows.
 
 **POSIX-only options:** `setSID()`, `arg0(name)`, `processGroup(pgid)`, `uid(uid)`, `gid(gid)`, `groups(gids)`, `preExec(f)`.
 
@@ -155,6 +157,8 @@ if (pty) {
     auto &master = pty->master(); // IOResource for reading/writing PTY
 }
 ```
+
+On Windows, `make(rows, cols, true)` makes both ends of `master()` overlapped, for handing them to an asynchronous runtime such as libuv. The default is synchronous. The ends given to the pseudo console are always synchronous, as `CreatePseudoConsole` requires.
 
 `spawn` takes over the child's standard streams and redirects all three to the pseudo console. On POSIX it also installs its own `preExec` to make the pseudo console the controlling terminal. The `Command` passed in must not set `stdInput`, `stdOutput`, `stdError` or, on POSIX, `preExec`: such a setting would be overwritten, and a debug build asserts this.
 

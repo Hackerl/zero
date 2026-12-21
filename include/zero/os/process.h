@@ -138,7 +138,9 @@ namespace zero::os::process {
         PseudoConsole &operator=(PseudoConsole &&rhs) noexcept;
         ~PseudoConsole();
 
-        static std::expected<PseudoConsole, std::error_code> make(short rows, short columns);
+        // Whether both ends of master() are overlapped, for handing them to an asynchronous runtime such as libuv.
+        // The ends given to the pseudo console are always synchronous, as CreatePseudoConsole requires.
+        static std::expected<PseudoConsole, std::error_code> make(short rows, short columns, bool overlapped = false);
 
         void close();
         void resize(short rows, short columns);
@@ -194,6 +196,10 @@ namespace zero::os::process {
             };
 
             struct Piped {
+#ifdef _WIN32
+                bool parentOverlapped{false};
+                bool childOverlapped{false};
+#endif
             };
 
             using Core = std::variant<Null, Inherit, Piped, IOResource>;
@@ -204,6 +210,12 @@ namespace zero::os::process {
             static Stdio null();
             static Stdio inherit();
             static Stdio piped();
+#ifdef _WIN32
+            // Whether each end of the pipe is overlapped, piped() makes both synchronous. An overlapped handle must be
+            // read and written with an OVERLAPPED structure, which IOResource and most programs reading their stdio do
+            // not pass, so only ask for it when the end is given to an asynchronous runtime such as libuv.
+            static Stdio piped(bool parentOverlapped, bool childOverlapped);
+#endif
             static Stdio from(IOResource resource);
 
         private:

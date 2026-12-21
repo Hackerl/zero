@@ -360,12 +360,12 @@ zero::os::process::PseudoConsole::~PseudoConsole() {
 }
 
 std::expected<zero::os::process::PseudoConsole, std::error_code>
-zero::os::process::PseudoConsole::make(const short rows, const short columns) {
+zero::os::process::PseudoConsole::make(const short rows, const short columns, const bool overlapped) {
     if (!createPseudoConsole || !closePseudoConsole || !resizePseudoConsole)
         throw error::StacktraceError<std::runtime_error>{"Pseudo console API is not supported on this system"};
 
-    auto [inReader, inWriter] = pipe();
-    auto [outReader, outWriter] = pipe();
+    auto [inReader, inWriter] = pipe(false, overlapped);
+    auto [outReader, outWriter] = pipe(overlapped, false);
 
     HPCON hPC{};
 
@@ -563,6 +563,13 @@ zero::os::process::Command::Stdio zero::os::process::Command::Stdio::piped() {
     return Stdio{Piped{}};
 }
 
+#ifdef _WIN32
+zero::os::process::Command::Stdio
+zero::os::process::Command::Stdio::piped(const bool parentOverlapped, const bool childOverlapped) {
+    return Stdio{Piped{.parentOverlapped = parentOverlapped, .childOverlapped = childOverlapped}};
+}
+#endif
+
 zero::os::process::Command::Stdio zero::os::process::Command::Stdio::from(IOResource resource) {
     return Stdio{std::move(resource)};
 }
@@ -644,8 +651,11 @@ zero::os::process::Command::spawn(const std::array<Stdio, 3> &defaultStdio) cons
             continue;
         }
 
-        if (std::holds_alternative<Stdio::Piped>(stdio.mCore)) {
-            auto [reader, writer] = pipe();
+        if (const auto *piped = std::get_if<Stdio::Piped>(&stdio.mCore)) {
+            // The child reads stdin and writes stdout and stderr.
+            auto [reader, writer] = i == 0
+                                        ? pipe(piped->childOverlapped, piped->parentOverlapped)
+                                        : pipe(piped->parentOverlapped, piped->childOverlapped);
 
             resources[i * 2] = std::move(reader);
             resources[i * 2 + 1] = std::move(writer);

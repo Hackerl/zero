@@ -115,39 +115,7 @@ std::expected<std::string, std::error_code> zero::os::username() {
 std::pair<zero::os::IOResource, zero::os::IOResource>
 zero::os::pipe() {
 #ifdef _WIN32
-    static std::atomic<unsigned int> number;
-    const auto name = fmt::format(R"(\\?\pipe\zero\anonymous\{}-{})", GetCurrentProcessId(), number++);
-
-    auto handle = CreateNamedPipeA(
-        name.c_str(),
-        PIPE_ACCESS_INBOUND | FILE_FLAG_OVERLAPPED,
-        PIPE_TYPE_BYTE | PIPE_WAIT,
-        1,
-        0,
-        0,
-        0,
-        nullptr
-    );
-
-    if (handle == INVALID_HANDLE_VALUE)
-        throw error::StacktraceError<std::system_error>{static_cast<int>(GetLastError()), std::system_category()};
-
-    IOResource first{handle};
-
-    handle = CreateFileA(
-        name.c_str(),
-        GENERIC_WRITE,
-        0,
-        nullptr,
-        OPEN_EXISTING,
-        FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OVERLAPPED,
-        nullptr
-    );
-
-    if (handle == INVALID_HANDLE_VALUE)
-        throw error::StacktraceError<std::system_error>{static_cast<int>(GetLastError()), std::system_category()};
-
-    return std::pair{std::move(first), IOResource{handle}};
+    return pipe(false, false);
 #else
     std::array<int, 2> fds{};
 
@@ -172,6 +140,45 @@ zero::os::pipe() {
 #endif
 #endif
 }
+
+#ifdef _WIN32
+std::pair<zero::os::IOResource, zero::os::IOResource>
+zero::os::pipe(const bool readerOverlapped, const bool writerOverlapped) {
+    static std::atomic<unsigned int> number;
+    const auto name = fmt::format(R"(\\?\pipe\zero\anonymous\{}-{})", GetCurrentProcessId(), number++);
+
+    auto handle = CreateNamedPipeA(
+        name.c_str(),
+        PIPE_ACCESS_INBOUND | (readerOverlapped ? FILE_FLAG_OVERLAPPED : 0),
+        PIPE_TYPE_BYTE | PIPE_WAIT,
+        1,
+        0,
+        0,
+        0,
+        nullptr
+    );
+
+    if (handle == INVALID_HANDLE_VALUE)
+        throw error::StacktraceError<std::system_error>{static_cast<int>(GetLastError()), std::system_category()};
+
+    IOResource first{handle};
+
+    handle = CreateFileA(
+        name.c_str(),
+        GENERIC_WRITE,
+        0,
+        nullptr,
+        OPEN_EXISTING,
+        FILE_ATTRIBUTE_NORMAL | (writerOverlapped ? FILE_FLAG_OVERLAPPED : 0),
+        nullptr
+    );
+
+    if (handle == INVALID_HANDLE_VALUE)
+        throw error::StacktraceError<std::system_error>{static_cast<int>(GetLastError()), std::system_category()};
+
+    return std::pair{std::move(first), IOResource{handle}};
+}
+#endif
 
 #ifndef _WIN32
 Z_DEFINE_ERROR_CATEGORY_INSTANCE(zero::os::GetUsernameError)
